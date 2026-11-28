@@ -4,7 +4,7 @@ extends CanvasLayer
 
 signal quit_to_title_requested
 signal host_session_requested(opts: Dictionary)
-signal join_session_requested(address: String, port: int, password: String, player_name: String, kind: String)
+signal join_session_requested(lobby: Dictionary, password: String, player_name: String, kind: String)
 
 var hud: Hud
 var inventory: InventoryPanel
@@ -55,13 +55,27 @@ func _ready() -> void:
 		pause.open()
 		join_panel.close())
 	invite_panel.host_requested.connect(func(opts: Dictionary): host_session_requested.emit(opts))
-	join_panel.join_requested.connect(func(address: String, port: int, password: String, player_name: String, kind: String):
-		join_session_requested.emit(address, port, password, player_name, kind))
+	join_panel.join_requested.connect(func(lobby: Dictionary, password: String, player_name: String, kind: String):
+		join_session_requested.emit(lobby, password, player_name, kind))
 	EventBus.ui_state_changed.connect(_on_ui_state)
 
 
 func _on_ui_state(open: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+
+
+## Invitation d'un ami Steam reçue en jeu : ouvre « Rejoindre » avec son lobby. Faux si une autre fenêtre est ouverte
+## (l'invitation reste alors dans NetManager.pending_invite et sera affichée à l'ouverture de « Rejoindre »).
+func open_join_for_invite(entry: Dictionary) -> bool:
+	if join_panel.is_open:
+		join_panel.show_invite(entry)
+		return true
+	if invite_panel.is_open or dialogue.is_open or shop.is_open or inventory.is_open or quests.is_open or map.is_open:
+		return false
+	join_panel.open()          # lit NetManager.pending_invite à l'ouverture
+	if pause.is_open:
+		pause.close()
+	return true
 
 
 func _any_modal_open() -> bool:

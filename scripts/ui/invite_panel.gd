@@ -1,9 +1,9 @@
 class_name InvitePanel
 extends UIPanel
-## Pause > « Inviter » : ouvre la partie en cours aux autres joueurs (pair à pair : votre PC est l'hôte).
-## - Publique : la session apparaît (avec son nom) dans la liste du bouton « Rejoindre » des autres joueurs.
-## - Privée : hors liste, protégée par un mot de passe ; on la rejoint par adresse directe.
-## Quand une session est déjà ouverte, le panneau affiche son état (adresse à partager, joueurs) et permet de la fermer.
+## Pause > « Inviter » : ouvre la partie en cours aux autres joueurs, par Steam (votre PC est l'hôte, vous continuez à jouer).
+## - Publique : le lobby apparaît dans la liste « Rejoindre » de tous les joueurs Steam.
+## - Amis uniquement : hors liste ; vos amis Steam le rejoignent par une invitation ou par « Rejoindre la partie » dans leur liste d'amis.
+## Quand une session est déjà ouverte, le panneau affiche son état (joueurs) et permet d'inviter des amis Steam ou de la fermer.
 
 signal host_requested(opts: Dictionary)
 signal back_requested
@@ -13,19 +13,15 @@ var _info: VBoxContainer
 var _pseudo: LineEdit
 var _name_edit: LineEdit
 var _vis: OptionButton
-var _pwd_row: HBoxContainer
 var _pwd: LineEdit
 var _max: SpinBox
-var _port: SpinBox
 var _error: Label
 var _open_btn: Button
 
 var _info_title: Label
 var _info_kind: Label
 var _info_players: Label
-var _info_addr: Label
-var _info_status: Label
-var _copy_btn: Button
+var _info_steam: Label
 
 
 func _ready() -> void:
@@ -47,8 +43,6 @@ func _ready() -> void:
 	_build_info()
 
 	NetManager.players_changed.connect(_on_net_changed)
-	NetManager.upnp_status.connect(_on_net_status)
-	NetManager.master_status.connect(_on_net_status)
 
 
 # ------------------------------------------------------------------ construction
@@ -91,24 +85,20 @@ func _build_form() -> void:
 	_row(_form, "Nom de la session :", _name_edit)
 
 	_vis = OptionButton.new()
-	_vis.add_item("Publique : visible dans la liste (réseau local)")
-	_vis.add_item("Privée : hors liste, mot de passe demandé")
-	_vis.item_selected.connect(_on_vis_changed)
+	_vis.add_item("Publique : visible par tous les joueurs Steam")
+	_vis.add_item("Amis uniquement : invitation Steam")
 	_row(_form, "Visibilité :", _vis)
 
 	_pwd = LineEdit.new()
 	_pwd.secret = true
-	_pwd.placeholder_text = "Mot de passe à donner à vos amis"
-	_pwd_row = _row(_form, "Mot de passe :", _pwd)
+	_pwd.placeholder_text = "(aucun)"
+	_row(_form, "Mot de passe (optionnel) :", _pwd)
 
 	_max = _spin(2, 16, 8)
 	_row(_form, "Joueurs maximum :", _max)
-	_port = _spin(1024, 65535, NetManager.DEFAULT_PORT)
-	_row(_form, "Port UDP :", _port)
 
-	_form.add_child(_hint("Votre PC héberge la partie (vous continuez à jouer), sans serveur : les autres se connectent directement à vous. " +
-		"Publique : la session apparaît dans la liste « Rejoindre » des joueurs du même réseau local. Par Internet, envoyez votre adresse " +
-		"(donnée une fois la session ouverte) à vos amis. Le jeu essaie d'ouvrir le port automatiquement (UPnP). " +
+	_form.add_child(_hint("Votre PC héberge la partie (vous continuez à jouer) ; les autres se connectent par Steam : aucun port à ouvrir, aucune adresse à partager. " +
+		"Une fois la session ouverte, un bouton ouvre la liste d'amis Steam pour les inviter. " +
 		"Votre progression solo est sauvegardée avant l'ouverture."))
 
 	_error = UIStyle.label("", 15, Color(1.0, 0.45, 0.35))
@@ -122,7 +112,6 @@ func _build_form() -> void:
 	var back := UIStyle.button("Retour", 300)
 	back.pressed.connect(func() -> void: back_requested.emit())
 	_form.add_child(back)
-	_on_vis_changed(0)
 
 
 func _build_info() -> void:
@@ -132,15 +121,11 @@ func _build_info() -> void:
 	_info.add_child(_info_kind)
 	_info_players = UIStyle.label("", 16)
 	_info.add_child(_info_players)
-	_info_addr = _hint("")
-	_info.add_child(_info_addr)
-	_copy_btn = UIStyle.button("Copier l'adresse", 300)
-	_copy_btn.pressed.connect(func() -> void:
-		DisplayServer.clipboard_set(NetManager.share_address())
-		EventBus.notify.emit("Adresse copiée : envoyez-la à vos amis.", 3.0))
-	_info.add_child(_copy_btn)
-	_info_status = _hint("")
-	_info.add_child(_info_status)
+	_info_steam = _hint("")
+	_info.add_child(_info_steam)
+	var friends := UIStyle.button("Inviter des amis Steam", 300)
+	friends.pressed.connect(func() -> void: NetManager.invite_friends())
+	_info.add_child(friends)
 	var cont := UIStyle.button("Continuer la partie", 300)
 	cont.pressed.connect(close)
 	_info.add_child(cont)
@@ -163,44 +148,33 @@ func refresh_view() -> void:
 	if hosting:
 		_update_info()
 		return
-	_error.text = ""
-	_open_btn.disabled = false
 	_pseudo.text = NetManager.local_name
 	if _name_edit.text.strip_edges() == "":
 		_name_edit.text = "Partie de %s" % NetManager.local_name
+	if NetManager.steam_active():
+		_error.text = ""
+		_open_btn.disabled = false
+	else:
+		_error.text = "Jeu en ligne indisponible : %s" % NetManager.unavailable_reason()
+		_open_btn.disabled = true
 
 
 func show_error(text: String) -> void:
 	_error.text = text
-	_open_btn.disabled = false
-
-
-func _on_vis_changed(idx: int) -> void:
-	_pwd_row.visible = idx == 1
+	_open_btn.disabled = not NetManager.steam_active()
 
 
 func _update_info() -> void:
 	var l: Dictionary = NetManager.lobby
 	_info_title.text = "« %s »" % String(l.get("name", ""))
 	if bool(l.get("public", false)):
-		_info_kind.text = "Session publique : visible dans la liste « Rejoindre » du réseau local. Par Internet, envoyez l'adresse ci-dessous."
+		_info_kind.text = "Session publique : visible dans la liste « Rejoindre » de tous les joueurs Steam. Vos amis peuvent aussi la rejoindre depuis leur liste d'amis."
 	else:
-		_info_kind.text = "Session privée : hors liste. Envoyez l'adresse et le mot de passe à vos amis (Rejoindre > Connexion directe)."
+		_info_kind.text = "Session « amis uniquement » : hors liste. Invitez vos amis Steam avec le bouton ci-dessous ou depuis votre liste d'amis."
+	if bool(l.get("password", false)):
+		_info_kind.text += " Un mot de passe est demandé."
 	_info_players.text = "Joueurs : %d / %d" % [NetManager.player_count(), int(l.get("max_players", 0))]
-	var addr := NetManager.share_address()
-	_copy_btn.visible = addr != ""
-	if addr != "":
-		_info_addr.text = "Adresse à partager : %s" % addr
-	else:
-		_info_addr.text = "Adresse : votre IP publique (cherchez « mon IP » sur Internet) + le port %d. Même réseau : votre IP locale." % int(l.get("port", NetManager.DEFAULT_PORT))
-	var lines: Array[String] = []
-	if NetManager.upnp_status_text != "":
-		lines.append(NetManager.upnp_status_text)
-	if bool(l.get("public", false)) and NetManager.master_status_text != "":
-		lines.append(NetManager.master_status_text)
-	if addr == "":
-		lines.append("Sans UPnP, votre IP publique n'est pas détectable ici : cherchez « mon IP » sur Internet et redirigez le port UDP %d sur votre box." % int(l.get("port", NetManager.DEFAULT_PORT)))
-	_info_status.text = "\n".join(lines)
+	_info_steam.text = NetManager.steam_status()
 
 
 func _on_net_changed() -> void:
@@ -208,32 +182,21 @@ func _on_net_changed() -> void:
 		_update_info()
 
 
-func _on_net_status(_ok: bool, _text: String) -> void:
-	_on_net_changed()
-
-
 # ------------------------------------------------------------------ actions
 
 func _confirm() -> void:
-	var is_public := _vis.selected == 0
-	var pwd := _pwd.text
-	if not is_public and pwd == "":
-		show_error("Une session privée demande un mot de passe.")
-		_pwd.grab_focus()
-		return
 	NetManager.local_name = NetManager.sanitize_name(_pseudo.text)
 	NetManager.save_config()
 	var nm := _name_edit.text.strip_edges()
 	if nm == "":
 		nm = "Partie de %s" % NetManager.local_name
-	_error.text = ""
+	_error.text = "Création du lobby Steam..."
 	_open_btn.disabled = true
 	host_requested.emit({
 		"name": nm,
-		"password": "" if is_public else pwd,
+		"password": _pwd.text,
 		"max_players": int(_max.value),
-		"port": int(_port.value),
-		"public": is_public,
+		"public": _vis.selected == 0,
 		"host_name": NetManager.local_name,
 	})
 

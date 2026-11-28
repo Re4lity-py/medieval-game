@@ -17,6 +17,7 @@ dialogues, marchands, sauvegarde/chargement.
 2. Télécharge **Terrain3D** (≥ 1.0.2, MIT) : https://github.com/TokisanGames/Terrain3D/releases
    puis copie le dossier `addons/terrain_3d` dans ce projet (`res://addons/terrain_3d`).
 3. Ouvre `project.godot`, laisse Godot importer, puis F5.
+3b. **Jeu en ligne (facultatif)** : installe aussi **GodotSteam** et **GodotSteam MultiplayerPeer** dans `res://addons/` et lance le client Steam : voir `docs/STEAM.md`. Sans eux, le jeu solo fonctionne normalement.
 4. Au premier lancement, la génération du terrain peut prendre un moment ; elle est mise en cache dans `user://`.
    (Active le plugin Terrain3D dans Projet > Paramètres > Plugins seulement si tu veux ses outils d'édition.)
 
@@ -117,27 +118,21 @@ Ces chiffres ne remplacent pas un test sur une vraie petite machine : utilise F3
 - Récompenses d'exploration à 3, 6, 10, 15 et 19 lieux découverts (or).
 - Code : `poi_builder.gd` (construction), `poi_object.gd` (interactions), dialogues du voyageur dans `dialogue_db.gd`, rosters dans `npc_db.gd`. Le cache du terrain est invalidé (`CACHE_VERSION` = 2).
 
-## Jeu en ligne (ajout)
-Menu principal -> **Jouer en ligne** : liste des lobbys, création d'un lobby (le PC du créateur est le serveur), connexion directe par IP, aide réseau.
-- **Architecture** : ENet/UDP, hôte = pair 1 (il joue aussi). Monde déterministe : tout le monde génère le même monde depuis la graine de l'hôte. Réseau : `scripts/net/net_manager.gd` (autoload `NetManager`, toutes les RPC), `remote_player.gd` (avatars), `lobby_client.gd` (annuaire HTTP).
-- **Partagé** : positions/animations des joueurs (15 Hz, interpolées), personnage choisi, cheval des autres joueurs, heure et météo (autorité de l'hôte), PNJ hostiles (bandits : simulés par l'hôte, « marionnettes » chez les clients ; les coups des clients sont envoyés à l'hôte, qui renvoie la mort et les récompenses au tueur), chat (T / Entrée), liste des joueurs avec ping.
-- **Local à chaque joueur** : inventaire, quêtes, coffres, portes, boutiques, villageois (suivent le même emploi du temps). La **sauvegarde est désactivée en ligne**.
-- **Sécurité de base** : version/protocole/mot de passe/capacité vérifiés à la connexion, éjection si pas de « hello » sous 6 s, anti-spam du chat, coups de PNJ validés (distance, cadence, plafond de dégâts), pseudos assainis.
-- **Serveur maître** : voir `server/README.md` (`python3 server/master_server.py`). Il faut en héberger un seul, public ; l'URL se saisit dans le menu.
-- **Réseau domestique** : le port UDP du lobby (24565) doit être joignable ; le jeu tente l'UPnP, sinon redirection de port manuelle ou VPN.
-- Pas de relais : un hôte derrière un CGNAT sans UPnP ne peut pas être joint depuis Internet (utiliser un VPN).
-- Test sans interface : `tools/net_test.tscn` (hôte + clients, mot de passe, chat, serveur maître).
-
-### Inviter / Rejoindre depuis le menu pause (ajout)
-Aucun serveur tiers ni Python : l'hôte est le PC du joueur qui invite (Godot seul). En pleine partie, **Échap** -> deux boutons :
-- **Inviter des joueurs** : la partie en cours devient une session hébergée par votre PC (même monde). On choisit le **nom de la session** et la visibilité :
-  - **Publique** : annoncée par diffusion UDP (port 24566) dans la liste « Rejoindre » des joueurs du **même réseau local** ;
-  - **Privée** : hors liste, protégée par un **mot de passe**.
-  Une fois ouverte, le même bouton affiche l'état (joueurs, adresse **ip:port** avec bouton « Copier l'adresse ») et permet de **fermer** la session (la partie continue en solo).
-- **Rejoindre une partie** : onglet « Sessions du réseau local » (liste en direct) et onglet « Par adresse » (coller l'adresse reçue ; `ip:port` accepté, mot de passe si besoin). La connexion est tentée **avant** de quitter la partie solo : en cas d'échec on reste dans son monde. La progression solo est mise dans l'emplacement « auto » avant d'inviter / rejoindre.
-- **Par Internet** : sans point de rendez-vous, aucune liste ne peut traverser Internet ; l'hôte envoie son adresse `ip:port` à ses amis. Le port UDP (24565 par défaut) doit être joignable : le jeu tente l'UPnP, sinon redirection de port sur la box ou VPN (ZeroTier, Tailscale...).
-- Code : `scripts/net/lan_discovery.gd`, `scripts/ui/invite_panel.gd`, `scripts/ui/join_panel.gd`, branchement dans `pause_menu.gd`, `ui_root.gd`, `main.gd` (`_host_in_game`, `_join_from_game`). Les bandits déjà tués par l'hôte sont transmis aux joueurs qui le rejoignent.
-- Limites : ENet/UDP, hôte = pair 1, pas de relais (CGNAT sans UPnP : VPN) ; sauvegarde désactivée en ligne. Non testé dans Godot. L'ancien annuaire `server/master_server.py` n'est plus utilisé par ces boutons.
+## Jeu en ligne (Steam)
+Le jeu en ligne passe **uniquement par Steam** (GodotSteam + GodotSteam MultiplayerPeer), comme le projet de référence `Nalooff/spacegame`. **Pas de LAN, pas de serveur maître, pas de port UDP à ouvrir, pas d'adresse IP** : les lobbys sont des lobbys Steam et les joueurs se parlent par le relais Steam. Installation des add-ons et mise en route : **`docs/STEAM.md`**.
+- **Architecture** : partie hébergée par un joueur (il joue aussi), hôte = pair 1. Monde déterministe : tout le monde génère le même monde depuis la graine de l'hôte. Code : `scripts/net/steam_backend.gd` (SEUL fichier qui nomme les add-ons : lobbys, liste, invitations, création du peer), `scripts/net/net_manager.gd` (autoload `NetManager`, toutes les RPC), `scripts/net/remote_player.gd` (avatars), `scripts/ui/lobby_list.gd` (liste de lobbys partagée).
+- **Sans les add-ons** ou sans client Steam : le jeu s'ouvre et se joue normalement en solo ; « Jouer en ligne », « Inviter » et « Rejoindre » sont grisés avec la raison en infobulle.
+- **Menu principal > Jouer en ligne** : liste des lobbys Steam ouverts, création d'un lobby (nom, **public** ou **amis uniquement**, mot de passe optionnel, joueurs max, graine), aide.
+- **En pleine partie, Échap** :
+  - **Inviter des joueurs** : la partie en cours devient une session hébergée (même monde, même graine). Une fois ouverte, le bouton **Inviter des amis Steam** ouvre l'overlay Steam ; on peut aussi la fermer (la partie continue en solo). Public = listé pour tous les joueurs Steam ; amis uniquement = hors liste, joignable par invitation ou par **Rejoindre la partie** dans la liste d'amis Steam.
+  - **Rejoindre une partie** : liste des lobbys Steam (+ l'invitation d'un ami si on en a reçu une). La connexion est tentée **avant** de quitter la partie solo : en cas d'échec on reste dans son monde. La progression solo est mise dans l'emplacement « auto » avant d'inviter / rejoindre.
+- **Invitation d'un ami** : « Rejoindre la partie » dans Steam (jeu déjà ouvert ou lancé par l'invitation via `+connect_lobby`) -> le lobby de l'ami s'affiche, sélectionné ; le mot de passe est demandé s'il y en a un.
+- **Partagé** : positions/animations des joueurs (15 Hz, interpolées), personnage choisi, cheval des autres joueurs, heure et météo (autorité de l'hôte), PNJ hostiles (bandits : simulés par l'hôte, « marionnettes » chez les clients ; les coups des clients sont envoyés à l'hôte, qui renvoie la mort et les récompenses au tueur), chat (T / Entrée), liste des joueurs avec ping (mesuré par aller-retour avec l'hôte).
+- **Local à chaque joueur** : inventaire, quêtes, coffres, portes, boutiques, villageois (suivent le même emploi du temps). La **sauvegarde est désactivée en ligne**. Les bandits déjà tués par l'hôte sont transmis aux joueurs qui le rejoignent.
+- **Sécurité de base** : version/protocole/mot de passe/capacité vérifiés par l'hôte à la connexion, éjection si pas de « hello » sous 6 s, anti-spam du chat, coups de PNJ validés (distance, cadence, plafond de dégâts), pseudos assainis. Le pseudo par défaut est celui de Steam.
+- **Versions** : `PROTOCOL_VERSION` = 2 et `GAME_VERSION` = « 1.1 » (`net_manager.gd`) : les anciennes versions ENet/UDP ne sont pas compatibles.
+- **Tests** : `godot --headless --path . res://tools/net_test.tscn` exécute tout notre côté contre un **faux Steam** (ordre des appels, données du lobby, liste, rejoindre, refus, délai, invitations) : 29 vérifications. **Non testé** (pas de vrai Steam ni de vrais add-ons dans l'environnement de développement) : les noms/signatures réels de GodotSteam à votre version, la connexion par relais Steam, les invitations d'amis, le transfert RPC de bout en bout sur `SteamMultiplayerPeer` (à essayer à deux comptes Steam). Si un nom d'appel diffère, l'erreur pointera sur `steam_backend.gd`.
+- Limites : l'hôte est le serveur (s'il quitte, la session se ferme) ; sauvegarde désactivée en ligne.
 
 ## Mode histoire : « Le Corbeau d'Aldermere » (ajout)
 15 quêtes (3 à l'origine + 12 nouvelles), des dialogues qui évoluent avec l'histoire, des objets à ramasser dans le monde, un choix moral avec deux fins.

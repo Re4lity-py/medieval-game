@@ -72,9 +72,12 @@ func _refresh_online_buttons() -> void:
 		_invite_btn.text = "Session ouverte : %s  (%d)" % [String(NetManager.lobby.get("name", "")), NetManager.player_count()]
 	else:
 		_invite_btn.text = "Inviter des joueurs"
-	_invite_btn.disabled = NetManager.is_client()
-	_join_btn.disabled = online
-	_join_btn.tooltip_text = "Quittez d'abord la session en cours." if online else ""
+	var steam_ok := NetManager.steam_active()
+	var no_steam := "" if steam_ok else "Jeu en ligne indisponible : %s" % NetManager.unavailable_reason()
+	_invite_btn.disabled = NetManager.is_client() or (not steam_ok and not NetManager.is_host())
+	_invite_btn.tooltip_text = no_steam
+	_join_btn.disabled = online or not steam_ok
+	_join_btn.tooltip_text = "Quittez d'abord la session en cours." if online else no_steam
 	_title_btn.text = "Quitter le lobby" if online else "Quitter vers le menu principal"
 
 

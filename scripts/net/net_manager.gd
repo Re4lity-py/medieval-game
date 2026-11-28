@@ -1,47 +1,52 @@
 extends Node
-## Multijoueur en ligne (autoload « NetManager »).
+## Multijoueur en ligne (autoload « NetManager ») — transport 100 % Steam (GodotSteam + SteamMultiplayerPeer).
 ##
-## Architecture : serveur HÉBERGÉ PAR UN JOUEUR (l'hôte joue ET sert la partie), ENet / UDP, pair 1 = hôte.
+## Architecture : partie HÉBERGÉE PAR UN JOUEUR (l'hôte joue ET sert la partie), pair 1 = hôte. Les joueurs se trouvent par la
+## liste de lobbys Steam ou par la liste d'amis Steam, et se parlent par le relais Steam (SteamNetworkingSockets) :
+## pas d'adresse IP, pas de port UDP à ouvrir, pas d'UPnP, pas de réseau local à scanner, pas de serveur maître.
+## Le transport est isolé dans `steam_backend.gd` (le seul fichier qui nomme les add-ons).
+##
 ## Le monde est déterministe : tous génèrent le même monde depuis la graine (WorldGen) ; seuls l'état des joueurs,
 ## l'heure / la météo, les PNJ hostiles (autorité de l'hôte) et le chat transitent par le réseau.
 ## Inventaire, quêtes, coffres, portes restent locaux à chaque joueur. Toutes les RPC passent par ce nœud
 ## (même chemin /root/NetManager chez tout le monde).
 
-const PROTOCOL_VERSION := 1
-const GAME_VERSION := "1.0"
-const DEFAULT_PORT := 24565
-const DEFAULT_MASTER_URL := "http://127.0.0.1:8787"
+const PROTOCOL_VERSION := 2
+const GAME_VERSION := "1.1"
 const MAX_NAME := 20
 const STATE_HZ := 15.0
 const NPC_HZ := 10.0
 const WORLD_SYNC_EVERY := 2.5
 const NPC_VISIBLE_DIST := 220.0
+const JOIN_TIMEOUT := 25.0          # le relais Steam peut mettre quelques secondes à s'établir
 const CONFIG_PATH := "user://online.cfg"
 
 enum Mode { OFFLINE, HOST, CLIENT }
 
+signal host_result(ok: bool, reason: String)
 signal join_result(ok: bool, reason: String, data: Dictionary)
 signal lobby_closed(reason: String)
 signal players_changed
 signal chat_message(sender: String, text: String, system: bool)
-signal upnp_status(ok: bool, text: String)
-signal master_status(ok: bool, text: String)
+signal lobbies_updated(list: Array)
+signal invite_received(lobby: Dictionary)
 
 var mode := Mode.OFFLINE
 var lobby: Dictionary = {}
 var local_name := "Joueur"
 var local_kind := "Knight"
-var master_url := DEFAULT_MASTER_URL
 var players: Dictionary = {}          # id -> {"name", "kind", "ready", "ping"}
 var remote: Dictionary = {}           # id -> RemotePlayer
 var joined := false                   # client : bienvenue reçue
 var world_ready := false              # le monde local est construit et en jeu
-var upnp_external_ip := ""
-var upnp_status_text := ""            # dernier message UPnP (affiché dans le menu « Inviter »)
-var master_status_text := ""          # dernier message du serveur maître (idem)
+var steam: SteamBackend
+var steam_lobbies: Array = []         # dernière liste de lobbys reçue de Steam
+var pending_invite: Dictionary = {}   # invitation d'un ami Steam reçue et pas encore traitée par l'interface
 
-var _peer: ENetMultiplayerPeer
+var _peer: MultiplayerPeer
 var _password := ""
+var _name_from_config := false
+var _hosting_pending := false
 var _join_timeout := 0.0
 var _pending_hello: Dictionary = {}   # hôte : id -> secondes restantes pour envoyer le hello
 var _states: Dictionary = {}          # hôte : id -> dernier état reçu
@@ -52,11 +57,6 @@ var _npc_t := 0.0
 var _world_t := 0.0
 var _ping_t := 0.0
 var _npcs: Dictionary = {}            # hash(npc_id) -> Npc hostile
-var _lobby_client: LobbyClient     # ancien annuaire HTTP (menu principal uniquement, plus utilisé par Inviter / Rejoindre)
-var _lan: LanDiscovery
-var _upnp: UPNP
-var _upnp_port := 0
-var _status_queue: Array[String] = []   # messages d'état (UPnP, serveur maître) en attente de l'affichage en jeu
 
 
 func _ready() -> void:
@@ -66,18 +66,25 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
-	_lobby_client = LobbyClient.new()
-	_lobby_client.name = "LobbyClient"
-	add_child(_lobby_client)
-	_lan = LanDiscovery.new()
-	_lan.name = "LanDiscovery"
-	add_child(_lan)
-	_lobby_client.registered.connect(func(ok: bool, err: String) -> void:
-		var t := "Session publiée dans la liste des sessions." if ok else "Publication impossible : " + err
-		master_status_text = t
-		master_status.emit(ok, t)
-		_post_status(t))
+	players_changed.connect(_advertise)
 	load_config()
+	steam = SteamBackend.new()
+	steam.name = "SteamBackend"
+	add_child(steam)
+	steam.lobbies_found.connect(_on_lobbies_found)
+	steam.host_ready.connect(_on_steam_host_ready)
+	steam.client_ready.connect(_on_steam_client_ready)
+	steam.join_failed.connect(_on_steam_failed)
+	steam.invite_accepted.connect(_on_invite_accepted)
+	if SteamBackend.is_available() and steam.start():
+		if not _name_from_config:
+			local_name = sanitize_name(steam.persona_name)
+		steam.list_lobbies()
+		# Jeu lancé par « Rejoindre la partie » chez un ami : Steam passe « +connect_lobby <id> » en ligne de commande
+		var args := OS.get_cmdline_args()
+		var i := args.find("+connect_lobby")
+		if i >= 0 and i + 1 < args.size() and String(args[i + 1]).is_valid_int():
+			_on_invite_accepted(String(args[i + 1]).to_int())
 
 
 # ------------------------------------------------------------------ état
@@ -98,49 +105,42 @@ func my_id() -> int:
 	return multiplayer.get_unique_id() if is_online() else 1
 
 
-func lobby_client() -> LobbyClient:
-	return _lobby_client
-
-
-func lan() -> LanDiscovery:
-	return _lan
-
-
-## Contenu de l'annonce LAN d'une session publique.
-func _lan_info() -> Dictionary:
-	return {
-		"g": "medieval", "v": GAME_VERSION, "name": lobby.get("name", ""), "host": local_name,
-		"players": players.size(), "max": int(lobby.get("max_players", 8)), "pwd": bool(lobby.get("password", false)),
-		"port": int(lobby.get("port", DEFAULT_PORT)),
-	}
-
-
 func player_count() -> int:
 	return players.size()
 
 
-## Adresse « ip:port » à donner aux amis (hôte), "" si l'IP publique n'est pas connue (UPnP indisponible).
-func share_address() -> String:
-	if not is_host() or upnp_external_ip == "":
+## Steam est lancé et prêt : le jeu en ligne est utilisable.
+func steam_active() -> bool:
+	return steam != null and steam.ready_ok
+
+
+## Pourquoi le jeu en ligne est indisponible (message en clair), "" s'il est disponible.
+func unavailable_reason() -> String:
+	if steam_active():
 		return ""
-	return "%s:%d" % [upnp_external_ip, int(lobby.get("port", DEFAULT_PORT))]
+	return steam.status if steam != null and steam.status != "" else "Steam est indisponible."
+
+
+func steam_status() -> String:
+	return steam.status if steam != null else ""
 
 
 func load_config() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(CONFIG_PATH) != OK:
 		return
-	local_name = String(cfg.get_value("online", "name", local_name))
+	if cfg.has_section_key("online", "name"):
+		local_name = sanitize_name(String(cfg.get_value("online", "name", local_name)))
+		_name_from_config = true
 	local_kind = String(cfg.get_value("online", "kind", local_kind))
-	master_url = String(cfg.get_value("online", "master_url", master_url))
 
 
 func save_config() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("online", "name", local_name)
 	cfg.set_value("online", "kind", local_kind)
-	cfg.set_value("online", "master_url", master_url)
 	cfg.save(CONFIG_PATH)
+	_name_from_config = true
 
 
 static func sanitize_name(raw: String) -> String:
@@ -152,76 +152,118 @@ static func sanitize_name(raw: String) -> String:
 	return out if out != "" else "Joueur"
 
 
+# ------------------------------------------------------------------ liste des lobbys Steam
+
+func refresh_lobbies() -> void:
+	if steam_active():
+		steam.list_lobbies()
+	else:
+		_on_lobbies_found([])
+
+
+func _on_lobbies_found(list: Array) -> void:
+	steam_lobbies = list
+	lobbies_updated.emit(list)
+
+
+## Un ami a cliqué sur « Rejoindre la partie » (ou une invitation Steam a été acceptée).
+func _on_invite_accepted(lobby_id: int) -> void:
+	if not steam_active():
+		return
+	pending_invite = steam.lobby_entry(lobby_id)
+	pending_invite["invite"] = true
+	invite_received.emit(pending_invite)
+
+
 # ------------------------------------------------------------------ héberger / rejoindre / fermer
 
-## opts : name, max_players, port, password, seed, public (bool), master_url, host_name, host_kind
-func host_lobby(opts: Dictionary) -> Error:
+## opts : name, max_players, password, seed, public (bool), host_name, host_kind.
+## Le résultat arrive par le signal host_result (Steam crée le lobby de façon asynchrone).
+func host_lobby(opts: Dictionary) -> void:
 	close()
-	var port := int(opts.get("port", DEFAULT_PORT))
-	var max_players := clampi(int(opts.get("max_players", 8)), 2, 16)
-	_peer = ENetMultiplayerPeer.new()
-	var err := _peer.create_server(port, max_players - 1)
-	if err != OK:
-		_peer = null
-		return err
-	multiplayer.multiplayer_peer = _peer
-	mode = Mode.HOST
-	_password = String(opts.get("password", ""))
+	if not steam_active():
+		host_result.emit.call_deferred(false, unavailable_reason())
+		return
 	local_name = sanitize_name(String(opts.get("host_name", local_name)))
 	local_kind = String(opts.get("host_kind", local_kind))
+	_password = String(opts.get("password", ""))
+	var max_players := clampi(int(opts.get("max_players", 8)), 2, 16)
 	lobby = {
-		"name": String(opts.get("name", "Lobby de %s" % local_name)).substr(0, 40),
-		"max_players": max_players, "seed": int(opts.get("seed", 20260)), "port": port,
+		"name": String(opts.get("name", "Lobby de %s" % local_name)).strip_edges().substr(0, 40),
+		"max_players": max_players, "seed": int(opts.get("seed", 20260)),
 		"password": _password != "", "public": bool(opts.get("public", true)),
 	}
+	if String(lobby["name"]) == "":
+		lobby["name"] = "Lobby de %s" % local_name
+	_hosting_pending = true
+	steam.create_lobby(_lobby_info())
+
+
+func _lobby_info() -> Dictionary:
+	return {
+		"name": lobby.get("name", ""), "host": local_name, "players": maxi(players.size(), 1),
+		"max": int(lobby.get("max_players", 8)), "password": bool(lobby.get("password", false)),
+		"public": bool(lobby.get("public", true)), "seed": int(lobby.get("seed", 0)), "version": GAME_VERSION,
+	}
+
+
+func _on_steam_host_ready(peer: MultiplayerPeer) -> void:
+	if not _hosting_pending:
+		peer.close()
+		steam.leave()
+		return
+	_hosting_pending = false
+	_peer = peer
+	multiplayer.multiplayer_peer = peer
+	mode = Mode.HOST
 	players = {1: {"name": local_name, "kind": local_kind, "ready": false, "ping": 0}}
 	joined = true
 	world_ready = false
-	upnp_status_text = ""
-	master_status_text = ""
-	_start_upnp(port)
-	if bool(lobby["public"]):
-		# Publique = annoncée sur le réseau local, sans serveur. Hors LAN : on rejoint par adresse ip:port.
-		_lan.start_announce(Callable(self, "_lan_info"))
-		master_status_text = "Session visible dans la liste « Rejoindre » des joueurs du même réseau local."
-		if bool(opts.get("use_master", false)):      # annuaire HTTP facultatif (non utilisé par le menu pause)
-			master_url = LobbyClient.normalize_url(String(opts.get("master_url", master_url)))
-			_lobby_client.register(master_url, {
-				"name": lobby["name"], "host_name": local_name, "port": port, "players": 1,
-				"max_players": max_players, "version": GAME_VERSION, "password": lobby["password"], "seed": lobby["seed"],
-			}, func() -> int: return players.size())
 	save_config()
-	return OK
+	_advertise()
+	host_result.emit(true, "")
 
 
-## Rejoint un lobby ; le résultat arrive par le signal join_result.
-func join(address: String, port: int, password: String, player_name: String, kind: String) -> Error:
+## Hôte : met à jour la fiche du lobby dans la liste Steam (nombre de joueurs...).
+func _advertise() -> void:
+	if is_host() and steam != null and steam.lobby_id != 0:
+		steam.update_info(_lobby_info())
+
+
+## Hôte : ouvre l'overlay Steam pour inviter des amis.
+func invite_friends() -> void:
+	if is_host():
+		steam.open_invite_dialog()
+
+
+## Rejoint un lobby Steam (fiche de la liste ou d'une invitation) ; le résultat arrive par le signal join_result.
+func join_lobby(entry: Dictionary, password: String, player_name: String, kind: String) -> void:
 	close()
-	_peer = ENetMultiplayerPeer.new()
-	var err := _peer.create_client(address.strip_edges(), port)
-	if err != OK:
-		_peer = null
-		return err
-	multiplayer.multiplayer_peer = _peer
+	if not steam_active():
+		join_result.emit.call_deferred(false, unavailable_reason(), {})
+		return
 	mode = Mode.CLIENT
 	_password = password
 	local_name = sanitize_name(player_name)
 	local_kind = kind
 	joined = false
 	world_ready = false
-	_join_timeout = 12.0
+	_join_timeout = JOIN_TIMEOUT
 	players = {}
+	pending_invite = {}
 	save_config()
-	return OK
+	steam.join_lobby(int(entry["id"]))
 
 
-## Quitte / ferme la partie en ligne (hôte : le lobby disparaît de la liste).
+## Quitte / ferme la partie en ligne (hôte : le lobby disparaît de la liste Steam).
 func close() -> void:
+	_hosting_pending = false
 	if mode == Mode.OFFLINE and _peer == null:
+		if steam != null:
+			steam.leave()
 		return
-	_lobby_client.unregister()
-	_lan.stop_announce()
-	_stop_upnp()
+	if steam != null:
+		steam.leave()
 	for id in remote.keys():
 		_remove_avatar(id)
 	remote.clear()
@@ -238,16 +280,12 @@ func close() -> void:
 	# _npcs n'est PAS vidé : on peut fermer une session en restant dans le monde, les bandits
 	# restent enregistrés pour une éventuelle réouverture (Npc._exit_tree les retire à la sortie).
 	_pending_hello.clear()
-	_status_queue.clear()
 	players_changed.emit()
 
 
 ## Le monde local est construit : on peut afficher les autres joueurs et recevoir les PNJ.
 func notify_world_ready() -> void:
 	world_ready = true
-	for t in _status_queue:
-		chat_message.emit("", t, true)
-	_status_queue.clear()
 	if is_host():
 		players[1]["ready"] = true
 		players_changed.emit()
@@ -256,49 +294,24 @@ func notify_world_ready() -> void:
 		rpc_id(1, "_rpc_ready")
 
 
-func _post_status(text: String) -> void:
-	if world_ready:
-		chat_message.emit("", text, true)
-	else:
-		_status_queue.append(text)
+# ------------------------------------------------------------------ connexion Steam (client)
 
-
-# ------------------------------------------------------------------ UPnP (ouverture automatique du port)
-
-func _start_upnp(port: int) -> void:
-	_upnp_port = port
-	upnp_external_ip = ""
-	WorkerThreadPool.add_task(func() -> void:
-		var u := UPNP.new()
-		var res := u.discover(2000, 2, "InternetGatewayDevice")
-		if res != UPNP.UPNP_RESULT_SUCCESS or u.get_gateway() == null or not u.get_gateway().is_valid_gateway():
-			call_deferred("_upnp_done", null, false, "UPnP indisponible : redirigez le port UDP %d sur votre routeur." % port)
-			return
-		var m := u.add_port_mapping(port, port, "Open World Medieval", "UDP", 7200)
-		if m != UPNP.UPNP_RESULT_SUCCESS:
-			call_deferred("_upnp_done", null, false, "UPnP refusé par le routeur (code %d) : redirigez le port UDP %d à la main." % [m, port])
-			return
-		call_deferred("_upnp_done", u, true, "Port UDP %d ouvert automatiquement (UPnP). IP publique : %s" % [port, u.query_external_address()]))
-
-
-func _upnp_done(u: UPNP, ok: bool, text: String) -> void:
-	if mode != Mode.HOST:
-		if ok and u != null and _upnp_port > 0:
-			u.delete_port_mapping(_upnp_port, "UDP")
+func _on_steam_client_ready(peer: MultiplayerPeer) -> void:
+	if mode != Mode.CLIENT or joined or _peer != null:
+		peer.close()
 		return
-	_upnp = u
-	if ok and u != null:
-		upnp_external_ip = u.query_external_address()
-	upnp_status_text = text
-	upnp_status.emit(ok, text)
-	_post_status(text)
+	_peer = peer
+	multiplayer.multiplayer_peer = peer
 
 
-func _stop_upnp() -> void:
-	if _upnp != null and _upnp_port > 0:
-		_upnp.delete_port_mapping(_upnp_port, "UDP")
-	_upnp = null
-	_upnp_port = 0
+## Steam a refusé / n'a pas pu créer ou rejoindre le lobby.
+func _on_steam_failed(reason: String) -> void:
+	if _hosting_pending:
+		_hosting_pending = false
+		host_result.emit(false, reason)
+	elif mode == Mode.CLIENT and not joined:
+		close()
+		join_result.emit(false, reason, {})
 
 
 # ------------------------------------------------------------------ signaux de connexion
@@ -312,6 +325,8 @@ func _on_peer_disconnected(id: int) -> void:
 	if not is_host():
 		return
 	_pending_hello.erase(id)
+	_chat_last.erase(id)
+	_dmg_last.erase(id)
 	if players.has(id):
 		var nm: String = players[id]["name"]
 		players.erase(id)
@@ -330,19 +345,22 @@ func _on_connection_failed() -> void:
 	var cb := mode == Mode.CLIENT
 	close()
 	if cb:
-		join_result.emit(false, "Impossible de joindre le serveur (adresse, port UDP ou pare-feu ?).", {})
+		join_result.emit(false, "Impossible de joindre l'hôte (relais Steam injoignable).", {})
 
 
 func _on_server_disconnected() -> void:
 	close()
-	lobby_closed.emit("Le serveur a fermé la partie.")
+	lobby_closed.emit("L'hôte a fermé la partie.")
+
+
+func _disconnect_peer(id: int) -> void:
+	if _peer != null and id in multiplayer.get_peers():
+		_peer.disconnect_peer(id)
 
 
 func _kick(id: int, reason: String) -> void:
 	rpc_id(id, "_rpc_rejected", reason)
-	get_tree().create_timer(0.4).timeout.connect(func() -> void:
-		if _peer != null and _peer.get_peer(id) != null:
-			_peer.disconnect_peer(id))
+	get_tree().create_timer(0.4).timeout.connect(func() -> void: _disconnect_peer(id))
 
 
 # ------------------------------------------------------------------ RPC : connexion
@@ -354,10 +372,10 @@ func _rpc_hello(player_name: String, kind: String, version: String, protocol: in
 	var id := multiplayer.get_remote_sender_id()
 	_pending_hello.erase(id)
 	if protocol != PROTOCOL_VERSION or version != GAME_VERSION:
-		_kick(id, "Version incompatible (serveur %s, vous %s)." % [GAME_VERSION, version])
+		_kick(id, "Version incompatible (hôte %s, vous %s)." % [GAME_VERSION, version])
 		return
 	if bool(lobby.get("password", false)) and password != _password:
-		_kick(id, "Mot de passe incorrect.")
+		_kick(id, "Ce lobby est protégé : mot de passe requis." if password == "" else "Mot de passe incorrect.")
 		return
 	if players.size() >= int(lobby["max_players"]):
 		_kick(id, "Le lobby est plein.")
@@ -512,15 +530,14 @@ func _process(delta: float) -> void:
 		_join_timeout -= delta
 		if _join_timeout <= 0.0:
 			close()
-			join_result.emit(false, "Délai dépassé : le serveur ne répond pas.", {})
+			join_result.emit(false, "Délai dépassé : l'hôte ne répond pas.", {})
 			return
 	if is_host():
 		for id in _pending_hello.keys():
 			_pending_hello[id] -= delta
 			if _pending_hello[id] <= 0.0:
 				_pending_hello.erase(id)
-				if _peer != null and _peer.get_peer(id) != null:
-					_peer.disconnect_peer(id)
+				_disconnect_peer(id)
 	if joined:
 		_ensure_avatars()
 
@@ -546,30 +563,38 @@ func _physics_process(delta: float) -> void:
 		_ping_t += delta
 		if _ping_t >= 3.0:
 			_ping_t = 0.0
-			_update_pings()
+			rpc("_rpc_pings", _ping_table())
+			players_changed.emit()
 	elif is_client():
 		_ping_t += delta
 		if _ping_t >= 2.0:
 			_ping_t = 0.0
-			_update_pings()
+			rpc_id(1, "_rpc_ping", Time.get_ticks_msec())
 
 
-func _update_pings() -> void:
-	if _peer == null:
-		return
+# --- ping : mesuré par le client (aller-retour avec l'hôte), rapporté à l'hôte, qui diffuse la table à tous
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _rpc_ping(sent_msec: int) -> void:
 	if is_host():
-		for id in players:
-			if id == 1:
-				continue
-			var pp := _peer.get_peer(id)
-			if pp != null:
-				players[id]["ping"] = int(pp.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))
-		rpc("_rpc_pings", _ping_table())
-		players_changed.emit()
-	else:
-		var sp := _peer.get_peer(1)
-		if sp != null and players.has(my_id()):
-			players[my_id()]["ping"] = int(sp.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))
+		rpc_id(multiplayer.get_remote_sender_id(), "_rpc_pong", sent_msec)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _rpc_pong(sent_msec: int) -> void:
+	var rtt := clampi(Time.get_ticks_msec() - sent_msec, 0, 9999)
+	if players.has(my_id()):
+		players[my_id()]["ping"] = rtt
+	rpc_id(1, "_rpc_ping_report", rtt)
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _rpc_ping_report(rtt: int) -> void:
+	if not is_host():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if players.has(id):
+		players[id]["ping"] = clampi(rtt, 0, 9999)
 
 
 func _ping_table() -> Dictionary:

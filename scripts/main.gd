@@ -11,11 +11,15 @@ var _online_menu: OnlineMenu
 var _pending_message := ""
 var _aborted := false
 var _joining := false
+var _hosting := false
 
 
 func _ready() -> void:
 	NetManager.lobby_closed.connect(_on_lobby_closed)
+	NetManager.invite_received.connect(_on_invite_received)
 	_show_title()
+	if not NetManager.pending_invite.is_empty():
+		_on_invite_received(NetManager.pending_invite)      # jeu lancé par « Rejoindre la partie » chez un ami Steam
 
 
 func _show_title() -> void:
@@ -45,21 +49,23 @@ func _open_online_menu() -> void:
 
 
 func _host_online(opts: Dictionary) -> void:
-	var err := NetManager.host_lobby(opts)
-	if err != OK:
-		_online_menu.show_error("Impossible de créer le lobby (le port UDP %d est-il déjà utilisé ?)." % int(opts.get("port", NetManager.DEFAULT_PORT)))
+	_online_menu.set_busy(true, "Création du lobby Steam ...")
+	NetManager.host_lobby(opts)
+	var res: Array = await NetManager.host_result
+	if _online_menu == null:
+		NetManager.close()
+		return
+	if not bool(res[0]):
+		_online_menu.show_error(String(res[1]))
 		return
 	_online_menu.queue_free()
 	_online_menu = null
 	_start_game(false, {"online": true, "seed": int(opts.get("seed", 20260))})
 
 
-func _join_online(address: String, port: int, password: String) -> void:
-	_online_menu.set_busy(true, "Connexion à %s:%d ..." % [address, port])
-	var err := NetManager.join(address, port, password, NetManager.local_name, NetManager.local_kind)
-	if err != OK:
-		_online_menu.show_error("Adresse invalide ou connexion impossible.")
-		return
+func _join_online(lobby: Dictionary, password: String) -> void:
+	_online_menu.set_busy(true, "Connexion à « %s » via Steam ..." % String(lobby.get("name", "?")))
+	NetManager.join_lobby(lobby, password, NetManager.local_name, NetManager.local_kind)
 	var res: Array = await NetManager.join_result
 	if _online_menu == null:
 		return
@@ -72,34 +78,54 @@ func _join_online(address: String, port: int, password: String) -> void:
 	_start_game(false, {"online": true, "seed": int(data["lobby"]["seed"]), "welcome": data})
 
 
+## Un ami Steam nous invite (« Rejoindre la partie ») : on affiche son lobby dans le menu de connexion.
+func _on_invite_received(entry: Dictionary) -> void:
+	if NetManager.is_online() or _joining or _hosting:
+		NetManager.pending_invite = {}
+		if _ui != null:
+			EventBus.notify.emit("Invitation Steam reçue : quittez d'abord la session en cours.", 5.0)
+		return
+	if _world == null and _loading == null:
+		if _online_menu != null:
+			_online_menu.show_invite(entry)
+		elif _title != null:
+			_open_online_menu()          # lit NetManager.pending_invite à l'ouverture
+	elif _ui != null:
+		if _ui.open_join_for_invite(entry):
+			return
+		EventBus.notify.emit("Invitation Steam de %s : ouvrez Échap > Rejoindre une partie." % String(entry.get("host", "un ami")), 6.0)
+
+
 ## Pause > Inviter : la partie en cours devient une session hébergée (même monde, même graine).
 func _host_in_game(opts: Dictionary) -> void:
-	if _world == null or _ui == null or NetManager.is_online():
+	if _world == null or _ui == null or NetManager.is_online() or _hosting:
 		return
+	_hosting = true
 	SaveManager.save_game("auto", true)       # la sauvegarde est désactivée une fois en ligne : on fige la progression solo
 	opts["seed"] = GameState.world_seed
 	opts["host_kind"] = "Knight"              # le joueur local est déjà construit en chevalier
-	var err := NetManager.host_lobby(opts)
-	if err != OK:
-		_ui.invite_panel.show_error("Impossible d'ouvrir le port UDP %d (déjà utilisé ?)." % int(opts.get("port", NetManager.DEFAULT_PORT)))
+	NetManager.host_lobby(opts)
+	var res: Array = await NetManager.host_result
+	_hosting = false
+	if _ui == null or _world == null:
+		NetManager.close()                    # on a quitté la partie pendant la création du lobby
+		return
+	if not bool(res[0]):
+		_ui.invite_panel.show_error(String(res[1]))
 		return
 	NetManager.notify_world_ready()
 	_ui.invite_panel.refresh_view()
-	EventBus.notify.emit("Session « %s » ouverte ! Les autres joueurs peuvent vous rejoindre. [T] : chat. La sauvegarde est désactivée en ligne." % String(NetManager.lobby.get("name", "")), 7.0)
+	EventBus.notify.emit("Session « %s » ouverte ! Échap > Inviter pour appeler vos amis Steam. [T] : chat. La sauvegarde est désactivée en ligne." % String(NetManager.lobby.get("name", "")), 7.0)
 
 
 ## Pause > Rejoindre : on se connecte d'abord ; la partie solo n'est remplacée qu'en cas de succès.
-func _join_from_game(address: String, port: int, password: String, player_name: String, kind: String) -> void:
+func _join_from_game(lobby: Dictionary, password: String, player_name: String, kind: String) -> void:
 	if _world == null or _ui == null or NetManager.is_online() or _joining:
 		return
 	_joining = true
-	_ui.join_panel.set_busy(true, "Connexion à %s:%d ..." % [address, port])
+	_ui.join_panel.set_busy(true, "Connexion à « %s » via Steam ..." % String(lobby.get("name", "?")))
 	SaveManager.save_game("auto", true)       # progression solo conservée dans l'emplacement « auto » (Continuer)
-	var err := NetManager.join(address, port, password, player_name, kind)
-	if err != OK:
-		_joining = false
-		_ui.join_panel.show_error("Adresse invalide ou connexion impossible.")
-		return
+	NetManager.join_lobby(lobby, password, player_name, kind)
 	var res: Array = await NetManager.join_result
 	_joining = false
 	if _ui == null or _world == null:
