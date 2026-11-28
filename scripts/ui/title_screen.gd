@@ -43,9 +43,7 @@ func _ready() -> void:
 	cont.pressed.connect(func(): continue_requested.emit())
 	box.add_child(cont)
 	var online := UIStyle.button("Jouer en ligne", 320)
-	online.disabled = not ok or not NetManager.steam_active()
-	if ok and not NetManager.steam_active():
-		online.tooltip_text = "Jeu en ligne indisponible : %s" % NetManager.unavailable_reason()
+	online.disabled = not ok
 	online.pressed.connect(func(): online_requested.emit())
 	box.add_child(online)
 	var quit := UIStyle.button("Quitter", 320)
@@ -70,12 +68,6 @@ func _ready() -> void:
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.custom_minimum_size.x = 520.0
 		box.add_child(hint)
-		if not NetManager.steam_active():
-			var steam_warn := UIStyle.label("Jeu en ligne indisponible : %s" % NetManager.unavailable_reason(), 14, Color(1.0, 0.75, 0.4))
-			steam_warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			steam_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			steam_warn.custom_minimum_size.x = 520.0
-			box.add_child(steam_warn)
 
 
 ## Message sous les boutons (ex. « Le serveur a fermé la partie. »).

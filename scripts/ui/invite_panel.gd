@@ -1,9 +1,8 @@
 class_name InvitePanel
 extends UIPanel
-## Pause > « Inviter » : ouvre la partie en cours aux autres joueurs, par Steam (votre PC est l'hôte, vous continuez à jouer).
-## - Publique : le lobby apparaît dans la liste « Rejoindre » de tous les joueurs Steam.
-## - Amis uniquement : hors liste ; vos amis Steam le rejoignent par une invitation ou par « Rejoindre la partie » dans leur liste d'amis.
-## Quand une session est déjà ouverte, le panneau affiche son état (joueurs) et permet d'inviter des amis Steam ou de la fermer.
+## Pause > « Inviter » : ouvre la partie en cours aux autres joueurs. Votre PC devient l'hôte (vous continuez à jouer) et
+## écoute en TCP sur le port choisi ; les autres se connectent avec l'adresse affichée ici. Aucun service tiers.
+## Quand une session est déjà ouverte, le panneau affiche son état (adresse à partager, joueurs) et permet de la fermer.
 
 signal host_requested(opts: Dictionary)
 signal back_requested
@@ -12,16 +11,18 @@ var _form: VBoxContainer
 var _info: VBoxContainer
 var _pseudo: LineEdit
 var _name_edit: LineEdit
-var _vis: OptionButton
 var _pwd: LineEdit
+var _port: SpinBox
 var _max: SpinBox
 var _error: Label
 var _open_btn: Button
 
 var _info_title: Label
-var _info_kind: Label
+var _info_addr: Label
+var _info_locals: Label
 var _info_players: Label
-var _info_steam: Label
+var _info_help: Label
+var _copy_btn: Button
 
 
 func _ready() -> void:
@@ -43,6 +44,7 @@ func _ready() -> void:
 	_build_info()
 
 	NetManager.players_changed.connect(_on_net_changed)
+	NetManager.public_ip_found.connect(func(_ip: String) -> void: _on_net_changed())
 
 
 # ------------------------------------------------------------------ construction
@@ -84,22 +86,20 @@ func _build_form() -> void:
 	_name_edit.placeholder_text = "Nom de la session"
 	_row(_form, "Nom de la session :", _name_edit)
 
-	_vis = OptionButton.new()
-	_vis.add_item("Publique : visible par tous les joueurs Steam")
-	_vis.add_item("Amis uniquement : invitation Steam")
-	_row(_form, "Visibilité :", _vis)
-
 	_pwd = LineEdit.new()
 	_pwd.secret = true
 	_pwd.placeholder_text = "(aucun)"
 	_row(_form, "Mot de passe (optionnel) :", _pwd)
 
+	_port = _spin(1024, 65535, NetManager.DEFAULT_PORT)
+	_row(_form, "Port TCP :", _port)
+
 	_max = _spin(2, 16, 8)
 	_row(_form, "Joueurs maximum :", _max)
 
-	_form.add_child(_hint("Votre PC héberge la partie (vous continuez à jouer) ; les autres se connectent par Steam : aucun port à ouvrir, aucune adresse à partager. " +
-		"Une fois la session ouverte, un bouton ouvre la liste d'amis Steam pour les inviter. " +
-		"Votre progression solo est sauvegardée avant l'ouverture."))
+	_form.add_child(_hint("Votre PC héberge la partie (vous continuez à jouer) ; les autres se connectent directement à vous, en TCP. " +
+		"Par Internet, redirigez ce port TCP sur votre box (ou utilisez un VPN type Tailscale / ZeroTier). " +
+		"L'adresse à donner s'affiche une fois la session ouverte. Votre progression solo est sauvegardée avant l'ouverture."))
 
 	_error = UIStyle.label("", 15, Color(1.0, 0.45, 0.35))
 	_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -117,15 +117,21 @@ func _build_form() -> void:
 func _build_info() -> void:
 	_info_title = UIStyle.label("", 20, UIStyle.GOLD)
 	_info.add_child(_info_title)
-	_info_kind = _hint("")
-	_info.add_child(_info_kind)
+	_info_addr = UIStyle.label("", 18)
+	_info_addr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info_addr.custom_minimum_size.x = 560
+	_info.add_child(_info_addr)
+	_copy_btn = UIStyle.button("Copier l'adresse", 300)
+	_copy_btn.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(NetManager.share_address())
+		EventBus.notify.emit("Adresse copiée : %s" % NetManager.share_address(), 3.0))
+	_info.add_child(_copy_btn)
+	_info_locals = _hint("")
+	_info.add_child(_info_locals)
 	_info_players = UIStyle.label("", 16)
 	_info.add_child(_info_players)
-	_info_steam = _hint("")
-	_info.add_child(_info_steam)
-	var friends := UIStyle.button("Inviter des amis Steam", 300)
-	friends.pressed.connect(func() -> void: NetManager.invite_friends())
-	_info.add_child(friends)
+	_info_help = _hint("")
+	_info.add_child(_info_help)
 	var cont := UIStyle.button("Continuer la partie", 300)
 	cont.pressed.connect(close)
 	_info.add_child(cont)
@@ -151,30 +157,31 @@ func refresh_view() -> void:
 	_pseudo.text = NetManager.local_name
 	if _name_edit.text.strip_edges() == "":
 		_name_edit.text = "Partie de %s" % NetManager.local_name
-	if NetManager.steam_active():
-		_error.text = ""
-		_open_btn.disabled = false
-	else:
-		_error.text = "Jeu en ligne indisponible : %s" % NetManager.unavailable_reason()
-		_open_btn.disabled = true
+	_error.text = ""
 
 
 func show_error(text: String) -> void:
 	_error.text = text
-	_open_btn.disabled = not NetManager.steam_active()
 
 
 func _update_info() -> void:
 	var l: Dictionary = NetManager.lobby
+	var port := int(l.get("port", NetManager.DEFAULT_PORT))
 	_info_title.text = "« %s »" % String(l.get("name", ""))
-	if bool(l.get("public", false)):
-		_info_kind.text = "Session publique : visible dans la liste « Rejoindre » de tous les joueurs Steam. Vos amis peuvent aussi la rejoindre depuis leur liste d'amis."
+	if NetManager.public_ip != "":
+		_info_addr.text = "Adresse à donner (Internet) : %s" % NetManager.format_address(NetManager.public_ip, port)
 	else:
-		_info_kind.text = "Session « amis uniquement » : hors liste. Invitez vos amis Steam avec le bouton ci-dessous ou depuis votre liste d'amis."
-	if bool(l.get("password", false)):
-		_info_kind.text += " Un mot de passe est demandé."
-	_info_players.text = "Joueurs : %d / %d" % [NetManager.player_count(), int(l.get("max_players", 0))]
-	_info_steam.text = NetManager.steam_status()
+		_info_addr.text = "IP publique : recherche en cours... (port TCP %d)" % port
+	var locals := NetManager.local_addresses()
+	var parts: Array = []
+	for a in locals:
+		parts.append(NetManager.format_address(String(a), port))
+	_info_locals.text = ("Même réseau local / VPN : %s. " % ", ".join(parts) if not parts.is_empty() else "") + \
+		"Par Internet : redirigez le port TCP %d de votre box vers ce PC." % port
+	_copy_btn.disabled = NetManager.share_address() == ""
+	_info_players.text = "Joueurs : %d / %d%s" % [NetManager.player_count(), int(l.get("max_players", 0)),
+		"  (mot de passe demandé)" if bool(l.get("password", false)) else ""]
+	_info_help.text = "Si personne ne peut se connecter : vérifiez la redirection du port TCP, le pare-feu, et que l'adresse est la bonne."
 
 
 func _on_net_changed() -> void:
@@ -190,13 +197,11 @@ func _confirm() -> void:
 	var nm := _name_edit.text.strip_edges()
 	if nm == "":
 		nm = "Partie de %s" % NetManager.local_name
-	_error.text = "Création du lobby Steam..."
-	_open_btn.disabled = true
 	host_requested.emit({
 		"name": nm,
 		"password": _pwd.text,
 		"max_players": int(_max.value),
-		"public": _vis.selected == 0,
+		"port": int(_port.value),
 		"host_name": NetManager.local_name,
 	})
 

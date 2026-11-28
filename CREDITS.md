@@ -17,7 +17,6 @@ Aucun autre asset tiers n'est inclus. Sources gratuites recommandées :
 - Freesound (licences variables, vérifier) — sons : https://freesound.org
 - OpenGameArt (licences variables) — divers : https://opengameart.org
 Moteur : Godot (MIT). Terrain : Terrain3D par TokisanGames (MIT) — https://github.com/TokisanGames/Terrain3D
-Jeu en ligne : GodotSteam et GodotSteam MultiplayerPeer (MIT, à installer séparément, voir docs/STEAM.md) — https://godotsteam.com ; approche inspirée du projet Nalooff/spacegame.
 
 ## Musiques / sons médiévaux libres recommandés (à télécharger toi-même, vérifie chaque licence)
 - OpenGameArt (filtre « CC0 ») : « Medieval » / « Tavern » / « Fantasy » music packs, par ex. les packs de Tim Kulig, Joth, Alexandr Zhelanov (souvent CC-BY : crédit obligatoire).
