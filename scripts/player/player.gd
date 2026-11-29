@@ -489,6 +489,13 @@ func dismount() -> void:
 	_shape.disabled = false
 	if _char != null:
 		_char.position.y = 0.0
+		_char.rotation = Vector3.ZERO
+	# En selle, le corps copie toute la transformation de la selle (donc le tangage / roulis
+	# du cheval sur les pentes) : on le remet bien droit, en gardant seulement le cap du cheval.
+	var heading := horse.global_rotation.y
+	global_transform = Transform3D(Basis(), p)
+	_yaw_visual = heading
+	_visual.rotation = Vector3(0.0, heading, 0.0)
 	teleport_to(p)
 	if camera_rig != null:
 		camera_rig.target = self
