@@ -115,6 +115,29 @@ static func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, rot
 	return mi
 
 
+## Ellipsoïde (muscle) : sphère étirée, même teinte que le corps.
+static func _blob(parent: Node3D, pos: Vector3, scl: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var sm := SphereMesh.new()
+	sm.radius = 0.5
+	sm.height = 1.0
+	sm.radial_segments = 14
+	sm.rings = 8
+	var mi := _mi(parent, sm, mat, pos)
+	mi.scale = scl
+	mi.rotation = rot
+	return mi
+
+
+## Marques blanches par robe : [étoile, balzanes AVG, AVD, ARG, ARD]
+const MARKS := [
+	[true, false, false, true, false],    # bai : étoile + postérieur gauche
+	[true, true, false, false, true],     # alezan : étoile + 2 balzanes
+	[false, false, false, false, false],  # noir : uni
+	[false, false, false, false, false],  # gris : uni
+	[true, false, false, false, false],   # palomino : étoile
+]
+
+
 static func _fill(c: Color, n: int) -> Array:
 	var a: Array = []
 	for i in n:
@@ -141,6 +164,15 @@ static func build(root: Node3D, coat_index: int) -> Dictionary:
 	for i in body_pts.size():
 		body_cols.append(body_c)
 	_mi(root, tube(body_pts, body_rx, body_ry, body_cols, 16), vm)
+	# Musculature : épaules, croupe/fesses, garrot, poitrail, ventre
+	var mus := _flat(body_c * 0.97, 0.72)
+	for sx in [-1.0, 1.0]:
+		_blob(root, Vector3(sx * 0.25, 1.02, -0.62), Vector3(0.2, 0.5, 0.42), mus, Vector3(0.25, 0, sx * 0.1))    # épaule
+		_blob(root, Vector3(sx * 0.24, 1.0, 0.76), Vector3(0.27, 0.5, 0.5), mus, Vector3(-0.2, 0, -sx * 0.1))    # cuisse / fesse
+		_blob(root, Vector3(sx * 0.17, 1.52, 0.78), Vector3(0.22, 0.2, 0.36), mus)                                # croupe
+	_blob(root, Vector3(0, 1.57, -0.45), Vector3(0.2, 0.14, 0.3), mus)                                           # garrot
+	_blob(root, Vector3(0, 1.0, -0.88), Vector3(0.3, 0.42, 0.3), mus)                                            # poitrail
+	_blob(root, Vector3(0, 0.84, 0.0), Vector3(0.42, 0.26, 0.9), _flat(body_c.lerp(muzzle_c, 0.15) * 1.04, 0.75))  # ventre plus clair
 
 	# --- Cou (pivot à la base du cou) : cou arqué + tête
 	var neck := Node3D.new()
@@ -157,6 +189,14 @@ static func build(root: Node3D, coat_index: int) -> Dictionary:
 	var head_ry := [0.15, 0.15, 0.12, 0.09, 0.08]
 	var head_cols := [body_c, body_c, body_c.lerp(muzzle_c, 0.4), muzzle_c, muzzle_c]
 	_mi(neck, tube(head_pts, head_rx, head_ry, head_cols, 10), vm)
+	# Ganache (mâchoire) et front
+	for sx in [-1.0, 1.0]:
+		_blob(neck, Vector3(sx * 0.085, 0.58, -0.56), Vector3(0.09, 0.2, 0.2), _flat(body_c * 0.98, 0.72), Vector3(0.6, 0, 0))
+	_blob(neck, Vector3(0, 0.36, -0.9), Vector3(0.13, 0.1, 0.16), _flat(muzzle_c, 0.8))    # bout du nez
+	var marks: Array = MARKS[coat_index % MARKS.size()]
+	var white := Color(0.93, 0.92, 0.88)
+	if marks[0]:
+		_blob(neck, Vector3(0, 0.67, -0.5), Vector3(0.06, 0.08, 0.025), _flat(white, 0.8), Vector3(0.62, 0, 0))   # étoile
 	# Oreilles
 	for sx in [-1.0, 1.0]:
 		var ear := CylinderMesh.new()
@@ -175,6 +215,13 @@ static func build(root: Node3D, coat_index: int) -> Dictionary:
 		eye.radial_segments = 6
 		eye.rings = 3
 		_mi(neck, eye, _flat(Color(0.02, 0.02, 0.02), 0.2), Vector3(sx * 0.105, 0.68, -0.5))
+		var glint := SphereMesh.new()
+		glint.radius = 0.006
+		glint.height = 0.012
+		glint.radial_segments = 4
+		glint.rings = 2
+		_mi(neck, glint, _flat(Color(1, 1, 1), 0.1), Vector3(sx * 0.121, 0.69, -0.51))
+		_blob(neck, Vector3(sx * 0.1, 0.71, -0.48), Vector3(0.06, 0.03, 0.07), _flat(body_c * 0.9, 0.75))   # arcade
 	# Naseaux
 	for sx in [-1.0, 1.0]:
 		var nos := SphereMesh.new()
@@ -185,7 +232,22 @@ static func build(root: Node3D, coat_index: int) -> Dictionary:
 		_mi(neck, nos, _flat(Color(0.03, 0.02, 0.02), 0.5), Vector3(sx * 0.035, 0.31, -0.99))
 	# Crinière : ruban sombre le long de l'encolure
 	var mane_pts := [Vector3(0, 0.32, 0.12), Vector3(0, 0.5, -0.0), Vector3(0, 0.7, -0.1), Vector3(0, 0.86, -0.2), Vector3(0, 0.95, -0.34)]
-	_mi(neck, tube(mane_pts, [0.03, 0.035, 0.035, 0.03, 0.025], [0.11, 0.12, 0.11, 0.09, 0.06], _fill(mane_c, 5), 6), _flat(mane_c, 0.9))
+	var mane_mat := _flat(mane_c, 0.9)
+	_mi(neck, tube(mane_pts, [0.03, 0.035, 0.035, 0.03, 0.025], [0.11, 0.12, 0.11, 0.09, 0.06], _fill(mane_c, 5), 6), mane_mat)
+	# Mèches retombant sur le côté de l'encolure (alternées gauche/droite)
+	for i in 7:
+		var t := float(i) / 6.0
+		var sx := -1.0 if i % 2 == 0 else 1.0
+		var bx := sx * 0.035
+		var by := lerpf(0.34, 0.92, t)
+		var bz := lerpf(0.1, -0.32, t)
+		var slen := 0.2 - t * 0.05
+		var strand := tube([Vector3(bx, by, bz), Vector3(bx + sx * 0.05, by - slen * 0.5, bz + 0.03), Vector3(bx + sx * 0.07, by - slen, bz + 0.07)],
+			[0.012, 0.016, 0.006], [0.03, 0.035, 0.012], _fill(mane_c.lerp(Color.BLACK, 0.08 * float(i % 3)), 3), 5)
+		_mi(neck, strand, mane_mat)
+	# Toupet entre les oreilles
+	var fore := tube([Vector3(0, 0.95, -0.38), Vector3(0, 0.88, -0.45), Vector3(0, 0.78, -0.5)], [0.02, 0.028, 0.008], [0.04, 0.05, 0.015], _fill(mane_c, 3), 5)
+	_mi(neck, fore, mane_mat)
 	# Harnais : sangle de tête, frontal, muserolle
 	var leather := _flat(Color(0.22, 0.11, 0.06), 0.7)
 	_box(neck, Vector3(0.235, 0.03, 0.04), Vector3(0, 0.74, -0.46), leather)
@@ -202,7 +264,12 @@ static func build(root: Node3D, coat_index: int) -> Dictionary:
 	tail.position = Vector3(0, 1.3, 0.98)
 	root.add_child(tail)
 	var tail_pts := [Vector3(0, 0, 0), Vector3(0, -0.12, 0.1), Vector3(0, -0.34, 0.17), Vector3(0, -0.6, 0.2), Vector3(0, -0.82, 0.19)]
-	_mi(tail, tube(tail_pts, [0.04, 0.06, 0.075, 0.07, 0.035], [0.04, 0.07, 0.08, 0.075, 0.04], _fill(mane_c, 5), 7), _flat(mane_c, 0.9))
+	var tail_mat := _flat(mane_c, 0.9)
+	_mi(tail, tube(tail_pts, [0.04, 0.06, 0.075, 0.07, 0.035], [0.04, 0.07, 0.08, 0.075, 0.04], _fill(mane_c, 5), 7), tail_mat)
+	for sx in [-1.0, 0.0, 1.0]:
+		var tl := 0.95 + 0.12 * absf(sx)
+		var strand_pts := [Vector3(sx * 0.02, -0.1, 0.1), Vector3(sx * 0.06, -0.38, 0.2), Vector3(sx * 0.08, -0.7, 0.25), Vector3(sx * 0.07, -tl, 0.24)]
+		_mi(tail, tube(strand_pts, [0.03, 0.04, 0.035, 0.012], [0.035, 0.045, 0.04, 0.015], _fill(mane_c.lerp(Color.BLACK, 0.1 * absf(sx)), 4), 6), tail_mat)
 
 	# --- Jambes : hanche -> genou -> boulet -> sabot
 	var legs: Array = []
@@ -228,6 +295,8 @@ static func build(root: Node3D, coat_index: int) -> Dictionary:
 		hip.add_child(knee)
 		var lo_pts := [Vector3(0, 0, 0), Vector3(0, -LOWER * 0.5, 0), Vector3(0, -LOWER, 0)]
 		var lo_cols := [body_c.lerp(legs_c, 0.55), legs_c, legs_c]
+		if marks[li + 1]:
+			lo_cols = [body_c.lerp(white, 0.5), white, white]
 		_mi(knee, tube(lo_pts, [0.05, 0.04, 0.042], [0.055, 0.042, 0.045], lo_cols, 8), vm)
 		# boulet + sabot
 		var hoof := CylinderMesh.new()
@@ -235,14 +304,23 @@ static func build(root: Node3D, coat_index: int) -> Dictionary:
 		hoof.bottom_radius = 0.062
 		hoof.height = 0.085
 		hoof.radial_segments = 8
-		_mi(knee, hoof, _flat(Color(0.09, 0.07, 0.06), 0.6), Vector3(0, -LOWER - 0.035, 0))
+		_mi(knee, hoof, _flat(Color(0.09, 0.07, 0.06) if not marks[li + 1] else Color(0.55, 0.5, 0.45), 0.5), Vector3(0, -LOWER - 0.035, 0))
+		# Fanon (touffe de poils au boulet)
+		var fet := tube([Vector3(0, -LOWER + 0.1, 0.025), Vector3(0, -LOWER + 0.03, 0.045), Vector3(0, -LOWER - 0.03, 0.035)], [0.025, 0.03, 0.012], [0.03, 0.035, 0.015], _fill(mane_c.lerp(legs_c, 0.5), 3), 5)
+		_mi(knee, fet, _flat(mane_c.lerp(legs_c, 0.5), 0.9))
+		# Articulation du genou / jarret marquée
+		_blob(knee, Vector3(0, 0.0, 0.0), Vector3(0.1, 0.12, 0.11), _flat(body_c.lerp(legs_c, 0.4), 0.75))
 		legs.append(hip)
 		knees.append(knee)
 
 	# --- Selle : tapis, selle (troussequin / pommeau), sangle, étriers
-	var cloth := _flat(Color(0.55, 0.12, 0.12), 0.9)
+	var cloth := _flat(Color(0.24, 0.35, 0.23), 0.92)    # tapis vert sobre (cheval de voyage)
 	var sad := _flat(Color(0.34, 0.18, 0.09), 0.6)
 	_box(root, Vector3(0.7, 0.04, 0.78), Vector3(0, 1.545, -0.05), cloth)
+	var gold := _flat(Color(0.56, 0.56, 0.6), 0.4, 0.75)    # ferrures en fer (sobre)
+	var stitch := _flat(Color(0.15, 0.23, 0.15), 0.92)
+	for sx in [-1.0, 1.0]:
+		_box(root, Vector3(0.02, 0.045, 0.8), Vector3(sx * 0.35, 1.545, -0.05), stitch)   # bordure cousue
 	_box(root, Vector3(0.54, 0.07, 0.62), Vector3(0, 1.585, -0.05), sad)
 	_box(root, Vector3(0.38, 0.12, 0.09), Vector3(0, 1.63, 0.24), sad)       # troussequin
 	_box(root, Vector3(0.14, 0.12, 0.09), Vector3(0, 1.64, -0.33), sad)      # pommeau
@@ -250,6 +328,48 @@ static func build(root: Node3D, coat_index: int) -> Dictionary:
 		_box(root, Vector3(0.03, 0.34, 0.06), Vector3(sx * 0.36, 1.3, -0.05), leather)    # étrivière
 		_box(root, Vector3(0.07, 0.025, 0.1), Vector3(sx * 0.36, 1.12, -0.05), ring)      # étrier
 		_box(root, Vector3(0.05, 0.55, 0.05), Vector3(sx * 0.345, 1.02, -0.05), leather)  # sangle
+	# Paquetage de voyage : couchage roulé, sacoches, gourde
+	var pack := _flat(Color(0.35, 0.2, 0.1), 0.8)
+	var roll_m := _flat(Color(0.48, 0.42, 0.29), 0.95)
+	var roll := CylinderMesh.new()
+	roll.top_radius = 0.095
+	roll.bottom_radius = 0.095
+	roll.height = 0.68
+	roll.radial_segments = 12
+	var rm := _mi(root, roll, roll_m, Vector3(0, 1.7, 0.4))
+	rm.rotation = Vector3(0, 0, PI / 2.0)
+	for sx in [-1.0, 1.0]:
+		_box(root, Vector3(0.03, 0.05, 0.1), Vector3(sx * 0.2, 1.7, 0.4), leather)         # sangles du couchage
+		_box(root, Vector3(0.12, 0.3, 0.36), Vector3(sx * 0.42, 1.28, 0.42), pack)         # sacoche
+		_box(root, Vector3(0.13, 0.05, 0.38), Vector3(sx * 0.42, 1.43, 0.42), leather)     # rabat
+		_box(root, Vector3(0.14, 0.04, 0.05), Vector3(sx * 0.42, 1.32, 0.42), gold)        # boucle
+		_box(root, Vector3(0.05, 0.3, 0.05), Vector3(sx * 0.36, 1.5, 0.42), leather)       # courroie
+	var flask := CylinderMesh.new()
+	flask.top_radius = 0.055
+	flask.bottom_radius = 0.065
+	flask.height = 0.17
+	flask.radial_segments = 8
+	_mi(root, flask, _flat(Color(0.42, 0.28, 0.14), 0.7), Vector3(-0.4, 1.34, -0.3))
+	_box(root, Vector3(0.025, 0.04, 0.04), Vector3(-0.4, 1.45, -0.3), leather)
+	# Poitrail : sangle autour de la poitrine, avec médaillon
+	_box(root, Vector3(0.62, 0.05, 0.05), Vector3(0, 1.1, -0.98), leather, Vector3(0.2, 0, 0))
+	for sx in [-1.0, 1.0]:
+		_box(root, Vector3(0.04, 0.05, 0.5), Vector3(sx * 0.31, 1.3, -0.72), leather, Vector3(0.0, 0, sx * 0.1))
+	_box(root, Vector3(0.05, 0.06, 0.03), Vector3(0, 1.0, -1.02), gold)    # boucle de poitrail
+	# Croupière : sangle sur la croupe jusqu'à la queue
+	_box(root, Vector3(0.04, 0.04, 0.5), Vector3(0, 1.62, 0.7), leather, Vector3(0.08, 0, 0))
+	for sx in [-1.0, 1.0]:
+		_box(root, Vector3(0.035, 0.035, 0.4), Vector3(sx * 0.2, 1.44, 0.82), leather, Vector3(0.1, sx * 0.25, 0))
+	# Boucles de sangle et mors
+	for sx in [-1.0, 1.0]:
+		_box(root, Vector3(0.04, 0.06, 0.07), Vector3(sx * 0.345, 1.28, -0.05), gold)
+		var bit := CylinderMesh.new()
+		bit.top_radius = 0.012
+		bit.bottom_radius = 0.012
+		bit.height = 0.1
+		bit.radial_segments = 5
+		var bm := _mi(neck, bit, _flat(Color(0.6, 0.6, 0.62), 0.25, 0.85), Vector3(sx * 0.1, 0.34, -0.83))
+		bm.rotation = Vector3(0, 0, PI / 2.0)
 	# Rênes
 	for sx in [-1.0, 1.0]:
 		var rein := tube([Vector3(sx * 0.11, 1.35 + 0.4, -0.78 - 0.82), Vector3(sx * 0.15, 1.62, -1.0), Vector3(sx * 0.12, 1.66, -0.4)], [0.008, 0.008, 0.008], [0.008, 0.008, 0.008], _fill(Color(0.2, 0.1, 0.05), 3), 4)
