@@ -14,6 +14,15 @@ Ou avec Docker : `docker build -t jeu-relais server && docker run -p 8080:8080 j
 
 Dans le jeu, l'hôte renseigne le champ **Relais** (Héberger / Inviter) : `ws://IP_DU_SERVEUR:8080` (ouvrir le port 8080 TCP sur le serveur), ou `wss://relais.exemple.org` si le serveur est derrière HTTPS. Le jeu affiche ensuite le lien à donner (`wss://relais.exemple.org/AB3K9Q`) ; les joueurs le collent dans **Rejoindre**.
 
+### Sur Fly.io
+Le dépôt contient déjà `Dockerfile`, `.dockerignore` et `fly.toml` à la racine (le contexte de build ne contient que le relais, pas les assets du jeu).
+```bash
+fly launch --copy-config --no-deploy   # garde fly.toml ; changez `app` si le nom est pris
+fly scale count 1                      # UNE seule machine : les parties vivent en mémoire
+fly deploy
+```
+Ou depuis le tableau de bord Fly (« Launch from GitHub ») : il lit le `Dockerfile` et le `fly.toml` de la racine. Le relais est alors joignable en `wss://NOM-DE-VOTRE-APP.fly.dev` (HTTPS fourni par Fly) : c'est ce qu'il faut mettre dans le champ **Relais** du jeu. `auto_stop_machines = "off"` est voulu : une machine arrêtée ferait tomber les parties en cours. Région : `cdg` (Paris) par défaut, changez `primary_region` si vos joueurs sont ailleurs.
+
 ### HTTPS / `wss://` (recommandé)
 Sans HTTPS, le trafic (dont le mot de passe de la partie) circule en clair entre les joueurs et le relais. Avec Caddy, c'est une ligne de config (certificat automatique) :
 ```
