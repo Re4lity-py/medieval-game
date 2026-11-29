@@ -16,7 +16,7 @@ var _busy := false
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
-	var hint := UIStyle.label("Saisissez l'adresse que l'hôte vous a donnée (ex. 203.0.113.5:24565, ou seulement l'adresse : le port par défaut est %d)." % NetManager.DEFAULT_PORT, 14, Color(0.75, 0.75, 0.75))
+	var hint := UIStyle.label("Saisissez ce que l'hôte vous a donné : une adresse (ex. 203.0.113.5:24565, port par défaut %d) ou un lien de relais (ex. wss://relais.exemple.org/AB3K9Q)." % NetManager.DEFAULT_PORT, 14, Color(0.75, 0.75, 0.75))
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size.x = 600
 	add_child(hint)
@@ -28,7 +28,7 @@ func _ready() -> void:
 	l1.custom_minimum_size.x = 190
 	r1.add_child(l1)
 	_addr = LineEdit.new()
-	_addr.placeholder_text = "ip:port"
+	_addr.placeholder_text = "ip:port  ou  wss://relais/CODE"
 	_addr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_addr.custom_minimum_size.x = 280
 	_addr.text_submitted.connect(func(_t: String) -> void: _submit())
@@ -89,9 +89,13 @@ func set_busy(busy: bool) -> void:
 func _submit() -> void:
 	if _busy:
 		return
+	var link := NetManager.parse_relay_link(_addr.text)
+	if link != "":                    # lien de relais : port 0 = « l'adresse est déjà complète »
+		join_requested.emit(link, 0, _pwd.text)
+		return
 	var target := NetManager.parse_address(_addr.text)
 	if target.is_empty():
-		notice.emit("Adresse invalide : utilisez « ip:port » (ex. 203.0.113.5:24565).", true)
+		notice.emit("Adresse invalide : utilisez « ip:port » ou un lien de relais « wss://relais/CODE ».", true)
 		_addr.grab_focus()
 		return
 	join_requested.emit(String(target["address"]), int(target["port"]), _pwd.text)

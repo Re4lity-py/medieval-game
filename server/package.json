@@ -1,0 +1,10 @@
+{
+  "name": "medieval-game-relay",
+  "version": "1.0.0",
+  "description": "Relais WebSocket pour le jeu en ligne : l'hote et les joueurs se connectent EN SORTIE, plus de redirection de port.",
+  "main": "relay.js",
+  "scripts": { "start": "node relay.js", "test": "node test_relay.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" },
+  "license": "MIT"
+}

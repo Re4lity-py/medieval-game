@@ -47,7 +47,7 @@ func _open_online_menu() -> void:
 func _host_online(opts: Dictionary) -> void:
 	var err := NetManager.host_lobby(opts)
 	if err != OK:
-		_online_menu.show_error("Impossible de créer le lobby (le port TCP %d est-il déjà utilisé ?)." % int(opts.get("port", NetManager.DEFAULT_PORT)))
+		_online_menu.show_error(NetManager.host_error_text(err, int(opts.get("port", NetManager.DEFAULT_PORT))))
 		return
 	_online_menu.queue_free()
 	_online_menu = null
@@ -55,7 +55,7 @@ func _host_online(opts: Dictionary) -> void:
 
 
 func _join_online(address: String, port: int, password: String) -> void:
-	_online_menu.set_busy(true, "Connexion à %s:%d ..." % [address, port])
+	_online_menu.set_busy(true, "Connexion à %s ..." % NetManager.format_address(address, port))
 	var err := NetManager.join(address, port, password, NetManager.local_name, NetManager.local_kind)
 	if err != OK:
 		_online_menu.show_error("Adresse invalide ou connexion impossible.")
@@ -81,7 +81,7 @@ func _host_in_game(opts: Dictionary) -> void:
 	opts["host_kind"] = "Knight"              # le joueur local est déjà construit en chevalier
 	var err := NetManager.host_lobby(opts)
 	if err != OK:
-		_ui.invite_panel.show_error("Impossible d'ouvrir le port TCP %d (déjà utilisé ?)." % int(opts.get("port", NetManager.DEFAULT_PORT)))
+		_ui.invite_panel.show_error(NetManager.host_error_text(err, int(opts.get("port", NetManager.DEFAULT_PORT))))
 		return
 	NetManager.notify_world_ready()
 	_ui.invite_panel.refresh_view()
@@ -93,7 +93,7 @@ func _join_from_game(address: String, port: int, password: String, player_name: 
 	if _world == null or _ui == null or NetManager.is_online() or _joining:
 		return
 	_joining = true
-	_ui.join_panel.set_busy(true, "Connexion à %s:%d ..." % [address, port])
+	_ui.join_panel.set_busy(true, "Connexion à %s ..." % NetManager.format_address(address, port))
 	SaveManager.save_game("auto", true)       # progression solo conservée dans l'emplacement « auto » (Continuer)
 	var err := NetManager.join(address, port, password, player_name, kind)
 	if err != OK:

@@ -13,6 +13,7 @@ var _pseudo: LineEdit
 var _name_edit: LineEdit
 var _pwd: LineEdit
 var _port: SpinBox
+var _relay: LineEdit
 var _max: SpinBox
 var _error: Label
 var _open_btn: Button
@@ -45,6 +46,7 @@ func _ready() -> void:
 
 	NetManager.players_changed.connect(_on_net_changed)
 	NetManager.public_ip_found.connect(func(_ip: String) -> void: _on_net_changed())
+	NetManager.relay_ready.connect(func(_l: String) -> void: _on_net_changed())
 
 
 # ------------------------------------------------------------------ construction
@@ -94,12 +96,17 @@ func _build_form() -> void:
 	_port = _spin(1024, 65535, NetManager.DEFAULT_PORT)
 	_row(_form, "Port TCP :", _port)
 
+	_relay = LineEdit.new()
+	_relay.placeholder_text = "(vide = connexion directe)  ex. wss://relais.exemple.org"
+	_row(_form, "Relais (sans redirection) :", _relay)
+
 	_max = _spin(2, 16, 8)
 	_row(_form, "Joueurs maximum :", _max)
 
 	_form.add_child(_hint("Votre PC héberge la partie (vous continuez à jouer) ; les autres se connectent directement à vous, en TCP. " +
-		"Par Internet, redirigez ce port TCP sur votre box (ou utilisez un VPN type Tailscale / ZeroTier). " +
-		"L'adresse à donner s'affiche une fois la session ouverte. Votre progression solo est sauvegardée avant l'ouverture."))
+		"Par Internet : soit vous redirigez ce port TCP sur votre box (ou VPN type Tailscale / ZeroTier), " +
+		"soit vous indiquez l'adresse d'un relais (server/relay.js) et il n'y a plus rien à rediriger. " +
+		"L'adresse / le lien à donner s'affiche une fois la session ouverte. Votre progression solo est sauvegardée avant l'ouverture."))
 
 	_error = UIStyle.label("", 15, Color(1.0, 0.45, 0.35))
 	_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -155,6 +162,8 @@ func refresh_view() -> void:
 		_update_info()
 		return
 	_pseudo.text = NetManager.local_name
+	if _relay.text == "":
+		_relay.text = NetManager.relay_url
 	if _name_edit.text.strip_edges() == "":
 		_name_edit.text = "Partie de %s" % NetManager.local_name
 	_error.text = ""
@@ -168,20 +177,25 @@ func _update_info() -> void:
 	var l: Dictionary = NetManager.lobby
 	var port := int(l.get("port", NetManager.DEFAULT_PORT))
 	_info_title.text = "« %s »" % String(l.get("name", ""))
-	if NetManager.public_ip != "":
+	var relay := bool(l.get("relay", false))
+	if relay:
+		_info_addr.text = ("Lien à donner : %s" % NetManager.relay_link) if NetManager.relay_link != "" else "Connexion au relais..."
+		_info_locals.text = "Mode relais : rien à rediriger sur votre box. Les joueurs se connectent à %s avec ce lien." % NetManager.relay_url
+	elif NetManager.public_ip != "":
 		_info_addr.text = "Adresse à donner (Internet) : %s" % NetManager.format_address(NetManager.public_ip, port)
 	else:
 		_info_addr.text = "IP publique : recherche en cours... (port TCP %d)" % port
-	var locals := NetManager.local_addresses()
-	var parts: Array = []
-	for a in locals:
-		parts.append(NetManager.format_address(String(a), port))
-	_info_locals.text = ("Même réseau local / VPN : %s. " % ", ".join(parts) if not parts.is_empty() else "") + \
-		"Par Internet : redirigez le port TCP %d de votre box vers ce PC." % port
+	if not relay:
+		var parts: Array = []
+		for a in NetManager.local_addresses():
+			parts.append(NetManager.format_address(String(a), port))
+		_info_locals.text = ("Même réseau local / VPN : %s. " % ", ".join(parts) if not parts.is_empty() else "") + \
+			"Par Internet : redirigez le port TCP %d de votre box vers ce PC." % port
 	_copy_btn.disabled = NetManager.share_address() == ""
 	_info_players.text = "Joueurs : %d / %d%s" % [NetManager.player_count(), int(l.get("max_players", 0)),
 		"  (mot de passe demandé)" if bool(l.get("password", false)) else ""]
-	_info_help.text = "Si personne ne peut se connecter : vérifiez la redirection du port TCP, le pare-feu, et que l'adresse est la bonne."
+	_info_help.text = "Si personne ne peut se connecter : vérifiez le lien / l'adresse donnés" + \
+		("." if relay else ", la redirection du port TCP et le pare-feu.")
 
 
 func _on_net_changed() -> void:
@@ -202,6 +216,7 @@ func _confirm() -> void:
 		"password": _pwd.text,
 		"max_players": int(_max.value),
 		"port": int(_port.value),
+		"relay_url": _relay.text.strip_edges(),
 		"host_name": NetManager.local_name,
 	})
 

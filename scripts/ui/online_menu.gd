@@ -21,6 +21,7 @@ var _c_name: LineEdit
 var _c_pwd: LineEdit
 var _c_max: SpinBox
 var _c_port: SpinBox
+var _c_relay: LineEdit
 var _c_seed: SpinBox
 
 
@@ -133,10 +134,15 @@ func _build_host_tab() -> void:
 	_row(v, "Joueurs maximum :", _c_max)
 	_c_port = _spin(1024, 65535, NetManager.DEFAULT_PORT)
 	_row(v, "Port TCP :", _c_port)
+	_c_relay = LineEdit.new()
+	_c_relay.placeholder_text = "(vide = connexion directe)  ex. wss://relais.exemple.org"
+	_c_relay.text = NetManager.relay_url
+	_c_relay.custom_minimum_size.x = 380
+	_row(v, "Relais (sans redirection) :", _c_relay)
 	_c_seed = _spin(1, 2147483647, GameState.world_seed)
 	_row(v, "Graine du monde :", _c_seed)
 	var hint := UIStyle.label("Votre PC héberge la partie (vous jouez aussi) : les autres se connectent directement à vous, en TCP. " +
-		"Pour être joignable depuis Internet, redirigez ce port TCP sur votre box (ou utilisez un VPN type Tailscale / ZeroTier / Radmin). " +
+		"Pour être joignable depuis Internet : redirigez ce port TCP sur votre box (ou VPN type Tailscale / ZeroTier), ou indiquez un relais (server/relay.js) : plus rien à rediriger. " +
 		"Une fois en jeu, Échap > « Inviter des joueurs » affiche l'adresse à donner.", 14, Color(0.75, 0.75, 0.75))
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size.x = 740
@@ -156,6 +162,7 @@ func _build_help_tab() -> void:
 		"• La connexion est directe, en TCP (WebSocket). Aucun port UDP, aucune découverte sur le réseau local.\n" +
 		"• Même réseau local ou VPN : l'adresse privée de l'hôte suffit (elle est affichée dans « Inviter des joueurs »).\n" +
 		"• Par Internet : l'hôte redirige le port TCP choisi (défaut " + str(NetManager.DEFAULT_PORT) + ") vers son PC dans sa box, puis donne son IP publique.\n" +
+		"• Sans toucher à la box : un relais Node.js (dossier server/, à héberger sur un serveur public) ; l'hôte l'indique en créant la partie et donne le lien « wss://relais/CODE ».\n" +
 		"• Chacun garde son propre inventaire, ses quêtes et ses coffres ; le monde, l'heure, la météo, les autres joueurs et les ennemis (bandits) sont partagés.\n" +
 		"• La sauvegarde est désactivée en ligne.", 15)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -200,6 +207,7 @@ func _create() -> void:
 		"password": _c_pwd.text,
 		"max_players": int(_c_max.value),
 		"port": int(_c_port.value),
+		"relay_url": _c_relay.text.strip_edges(),
 		"seed": int(_c_seed.value),
 		"host_name": NetManager.local_name,
 		"host_kind": NetManager.local_kind,

@@ -24,6 +24,22 @@ func _ready() -> void:
 	check(NetManager.parse_address("[2001:db8::1]") == {"address": "2001:db8::1", "port": NetManager.DEFAULT_PORT}, "IPv6 sans port")
 	for bad in ["", "   ", "host:abc", "host:0", "host:70000", "a b:1", "[::1", "[::1]x", "a/b"]:
 		check(NetManager.parse_address(bad).is_empty(), "adresse invalide refusée : « %s »" % bad)
+	check(NetManager.parse_relay_link(" wss://relais.exemple.org/AB3K9Q/ ") == "wss://relais.exemple.org/AB3K9Q", "lien de relais wss://hôte/CODE")
+	check(NetManager.parse_relay_link("ws://127.0.0.1:8080/ABCD") == "ws://127.0.0.1:8080/ABCD", "lien de relais avec port")
+	for bad in ["", "1.2.3.4:24565", "ws://1.2.3.4:24565", "wss://relais.org/AB", "wss://relais.org/a/b", "http://relais.org/ABCD"]:
+		check(NetManager.parse_relay_link(bad) == "", "pas un lien de relais : « %s »" % bad)
+	check(NetManager.parse_relay_base("wss://relais.exemple.org/") == "wss://relais.exemple.org" and NetManager.parse_relay_base("relais.org") == "" and NetManager.parse_relay_base("wss://r.org/CODE12") == "", "adresse de base du relais")
+	check(NetManager.format_address("wss://r.org/ABCD", 0) == "wss://r.org/ABCD", "format : un lien (port 0) reste tel quel")
+	check(nm.host_lobby({"port": 24989, "relay_url": "pas-une-url"}) == ERR_INVALID_PARAMETER and not nm.is_online(), "adresse de relais invalide refusée")
+	# relais injoignable : la session se ferme proprement et le signal est émis
+	var rf := []
+	nm.relay_failed.connect(func(r: String): rf.append(r), CONNECT_ONE_SHOT)
+	check(nm.host_lobby({"port": 24988, "relay_url": "ws://127.0.0.1:1"}) == OK and nm.is_host(), "hôte en mode relais : serveur local démarré")
+	var tr := 0.0
+	while rf.is_empty() and tr < 15.0:
+		await get_tree().create_timer(0.1).timeout
+		tr += 0.1
+	check(rf.size() == 1 and not nm.is_online(), "relais injoignable : session fermée proprement (%s)" % str(rf))
 	check(NetManager.format_address("1.2.3.4", 80) == "1.2.3.4:80" and NetManager.format_address("::1", 80) == "[::1]:80", "formatage (IPv6 entre crochets)")
 	check(NetManager.sanitize_name("  A[b]c  ") == "Abc", "pseudos assainis")
 

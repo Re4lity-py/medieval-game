@@ -2,10 +2,11 @@ extends Node
 ## Multijoueur en ligne (autoload « NetManager ») — connexion DIRECTE au PC de celui qui crée la partie.
 ##
 ## Architecture : partie HÉBERGÉE PAR UN JOUEUR (l'hôte joue ET sert la partie), pair 1 = hôte. L'hôte écoute en TCP
-## (WebSocketMultiplayerPeer) sur son PC ; les autres s'y connectent avec « adresse:port ». Aucun service tiers :
-## pas de Steam, pas de serveur maître / annuaire, pas de découverte LAN, pas d'UDP.
-## Pour être joignable depuis Internet, l'hôte redirige le port TCP choisi sur sa box (ou utilise un VPN type
-## Tailscale / ZeroTier / Radmin, ou une adresse IPv6) : voir docs/ONLINE.md.
+## (WebSocketMultiplayerPeer) sur son PC ; les autres s'y connectent avec « adresse:port ». Pas de Steam, pas d'annuaire,
+## pas de découverte LAN, pas d'UDP.
+## Pour être joignable depuis Internet, deux façons : (1) l'hôte redirige le port TCP sur sa box (ou VPN / IPv6), ou
+## (2) MODE RELAIS : tout le monde se connecte EN SORTIE à un petit relais Node.js (server/relay.js) et rien n'est à
+## rediriger ; l'hôte garde son PC comme serveur (le serveur local n'écoute alors que sur 127.0.0.1). Voir docs/ONLINE.md.
 ##
 ## Le monde est déterministe : tous génèrent le même monde depuis la graine (WorldGen) ; seuls l'état des joueurs,
 ## l'heure / la météo, les PNJ hostiles (autorité de l'hôte) et le chat transitent par le réseau.
@@ -31,6 +32,8 @@ signal lobby_closed(reason: String)
 signal players_changed
 signal chat_message(sender: String, text: String, system: bool)
 signal public_ip_found(ip: String)
+signal relay_ready(link: String)          ## mode relais : le lien à donner aux joueurs est prêt
+signal relay_failed(reason: String)
 
 var mode := Mode.OFFLINE
 var lobby: Dictionary = {}
@@ -41,7 +44,9 @@ var remote: Dictionary = {}           # id -> RemotePlayer
 var joined := false                   # client : bienvenue reçue
 var world_ready := false              # le monde local est construit et en jeu
 var public_ip := ""                   # IP publique de l'hôte (si la recherche a réussi)
-var recent_servers: Array = []        # derniers « adresse:port » rejoints (persistés)
+var recent_servers: Array = []        # derniers « adresse:port » ou liens relais rejoints (persistés)
+var relay_url := ""                   # dernier relais utilisé pour héberger (persisté), ex. wss://relais.exemple.org
+var relay_link := ""                  # hôte en mode relais : lien à donner (relay_url/CODE), "" tant que le relais n'a pas répondu
 
 var _peer: WebSocketMultiplayerPeer
 var _password := ""
@@ -56,6 +61,7 @@ var _world_t := 0.0
 var _ping_t := 0.0
 var _npcs: Dictionary = {}            # hash(npc_id) -> Npc hostile
 var _ip_http: HTTPRequest
+var _bridge: RelayBridge
 
 
 func _ready() -> void:
@@ -97,6 +103,7 @@ func load_config() -> void:
 	local_name = sanitize_name(String(cfg.get_value("online", "name", local_name)))
 	local_kind = String(cfg.get_value("online", "kind", local_kind))
 	recent_servers = Array(cfg.get_value("online", "recent", []))
+	relay_url = String(cfg.get_value("online", "relay", relay_url))
 
 
 func save_config() -> void:
@@ -104,6 +111,7 @@ func save_config() -> void:
 	cfg.set_value("online", "name", local_name)
 	cfg.set_value("online", "kind", local_kind)
 	cfg.set_value("online", "recent", recent_servers)
+	cfg.set_value("online", "relay", relay_url)
 	cfg.save(CONFIG_PATH)
 
 
@@ -150,7 +158,32 @@ static func parse_address(text: String) -> Dictionary:
 	return {"address": addr, "port": port}
 
 
+## Lien de relais « wss://relais.exemple.org/ABC123 » (ws:// ou wss://, un code de 4 à 12 caractères) -> lien normalisé, "" sinon.
+static func parse_relay_link(text: String) -> String:
+	var t := text.strip_edges().rstrip("/")
+	var rx := RegEx.new()
+	rx.compile("^wss?://[^/\\s]+/[A-Za-z0-9]{4,12}$")
+	return t if rx.search(t) != null else ""
+
+
+## « wss://relais.exemple.org » (sans chemin) -> normalisé, "" si invalide.
+static func parse_relay_base(text: String) -> String:
+	var t := text.strip_edges().rstrip("/")
+	var rx := RegEx.new()
+	rx.compile("^wss?://[^/\\s]+$")
+	return t if rx.search(t) != null else ""
+
+
+## Texte d'erreur affichable pour un échec de host_lobby().
+static func host_error_text(err: int, port: int) -> String:
+	if err == ERR_INVALID_PARAMETER:
+		return "Adresse du relais invalide : utilisez ws://hôte:port ou wss://hôte (sans code)."
+	return "Impossible d'ouvrir le port TCP %d (déjà utilisé ?)." % port
+
+
 static func format_address(address: String, port: int) -> String:
+	if port == 0:                      # lien de relais : l'adresse est déjà complète
+		return address
 	var a := "[%s]" % address if address.contains(":") else address
 	return "%s:%d" % [a, port]
 
@@ -170,6 +203,8 @@ static func local_addresses() -> Array:
 func share_address() -> String:
 	if not is_host():
 		return ""
+	if bool(lobby.get("relay", false)):
+		return relay_link
 	var port := int(lobby.get("port", DEFAULT_PORT))
 	if public_ip != "":
 		return format_address(public_ip, port)
@@ -198,7 +233,9 @@ func lookup_public_ip() -> void:
 
 # ------------------------------------------------------------------ héberger / rejoindre / fermer
 
-## opts : name, port, max_players, password, seed, host_name, host_kind. OK si le port TCP est ouvert en écoute.
+## opts : name, port, max_players, password, seed, host_name, host_kind, relay_url (facultatif : mode relais, rien à rediriger).
+## OK si le port TCP local est ouvert ; en mode relais le lien à donner arrive plus tard par le signal relay_ready.
+## ERR_INVALID_PARAMETER : adresse de relais invalide.
 func host_lobby(opts: Dictionary) -> Error:
 	close()
 	local_name = sanitize_name(String(opts.get("host_name", local_name)))
@@ -206,8 +243,13 @@ func host_lobby(opts: Dictionary) -> Error:
 	_password = String(opts.get("password", ""))
 	var port := clampi(int(opts.get("port", DEFAULT_PORT)), 1024, 65535)
 	var max_players := clampi(int(opts.get("max_players", 8)), 2, 16)
+	var relay := String(opts.get("relay_url", "")).strip_edges()
+	if relay != "":
+		relay = parse_relay_base(relay)
+		if relay == "":
+			return ERR_INVALID_PARAMETER
 	_peer = WebSocketMultiplayerPeer.new()
-	var err := _peer.create_server(port, "*")
+	var err := _peer.create_server(port, "127.0.0.1" if relay != "" else "*")   # relais : jamais exposé sur le réseau
 	if err != OK:
 		_peer = null
 		return err
@@ -223,17 +265,48 @@ func host_lobby(opts: Dictionary) -> Error:
 	players = {1: {"name": local_name, "kind": local_kind, "ready": false, "ping": 0}}
 	joined = true
 	world_ready = false
+	relay_link = ""
+	if relay != "":
+		relay_url = relay
+		lobby["relay"] = true
+		_bridge = RelayBridge.new()
+		add_child(_bridge)
+		_bridge.hosted.connect(_on_relay_hosted)
+		_bridge.failed.connect(_on_relay_failed)
+		var berr := _bridge.start(relay, port)
+		if berr != OK:
+			close()
+			return berr
+	else:
+		lookup_public_ip()
 	save_config()
-	lookup_public_ip()
 	players_changed.emit()
 	return OK
+
+
+func _on_relay_hosted(code: String) -> void:
+	if not is_host():
+		return
+	relay_link = "%s/%s" % [relay_url.rstrip("/"), code]
+	relay_ready.emit(relay_link)
+	players_changed.emit()
+
+
+func _on_relay_failed(reason: String) -> void:
+	if not is_host():
+		return
+	close()
+	relay_failed.emit(reason)
+	EventBus.notify.emit("Relais : %s Session fermée, la partie continue en solo." % reason, 8.0)
 
 
 ## Rejoint un hôte par « adresse » + port TCP ; le résultat arrive par le signal join_result.
 func join(address: String, port: int, password: String, player_name: String, kind: String) -> Error:
 	close()
 	_peer = WebSocketMultiplayerPeer.new()
-	var err := _peer.create_client("ws://%s" % format_address(address, port))
+	# port 0 = lien de relais complet (wss://relais/CODE) ; sinon connexion directe en ws://adresse:port
+	var url := address if port == 0 else "ws://%s" % format_address(address, port)
+	var err := _peer.create_client(url)
 	if err != OK:
 		_peer = null
 		return err
@@ -258,6 +331,11 @@ func join(address: String, port: int, password: String, player_name: String, kin
 func close() -> void:
 	if mode == Mode.OFFLINE and _peer == null:
 		return
+	if _bridge != null:
+		_bridge.stop()
+		_bridge.queue_free()
+		_bridge = null
+	relay_link = ""
 	for id in remote.keys():
 		_remove_avatar(id)
 	remote.clear()
@@ -319,7 +397,7 @@ func _on_connection_failed() -> void:
 	var cb := mode == Mode.CLIENT
 	close()
 	if cb:
-		join_result.emit(false, "Impossible de joindre l'hôte : adresse incorrecte, hôte éteint ou port TCP non redirigé.", {})
+		join_result.emit(false, "Impossible de joindre l'hôte : adresse ou code incorrect, hôte éteint, ou port TCP non redirigé (hors relais).", {})
 
 
 func _on_server_disconnected() -> void:

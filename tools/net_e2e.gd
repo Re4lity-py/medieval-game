@@ -1,7 +1,7 @@
 extends Node
 ## Test de bout en bout réel (utilisé par tools/net_e2e.sh) : un processus HÔTE et des processus CLIENTS se parlent
 ## vraiment en TCP / WebSocket sur 127.0.0.1, avec les vraies RPC de NetManager (hello, bienvenue, refus, chat, état).
-## Arguments (après « -- ») :  host <port> <secondes>   |   client <port> <mot_de_passe> <attendu: ok|refus:<texte>>
+## Arguments (après « -- ») :  host <port> <secondes> [url_du_relais]   |   client <port> <mot_de_passe> <attendu: ok|refus:<texte>> [lien_relais]
 var fails := 0
 
 
@@ -13,9 +13,9 @@ func _ready() -> void:
 		get_tree().quit(2)
 		return
 	if args[0] == "host":
-		await _host(int(args[1]), float(args[2]))
+		await _host(int(args[1]), float(args[2]), String(args[3]) if args.size() > 3 else "")
 	else:
-		await _client(int(args[1]), String(args[2]), String(args[3]) if args.size() > 3 else "ok")
+		await _client(int(args[1]), String(args[2]), String(args[3]) if args.size() > 3 else "ok", String(args[4]) if args.size() > 4 else "")
 
 
 func check(ok: bool, msg: String) -> void:
@@ -24,11 +24,18 @@ func check(ok: bool, msg: String) -> void:
 		fails += 1
 
 
-func _host(port: int, seconds: float) -> void:
+func _host(port: int, seconds: float, relay: String) -> void:
 	var nm := NetManager
 	var chats: Array = []
 	nm.chat_message.connect(func(sender: String, text: String, system: bool) -> void: chats.append([sender, text, system]))
-	check(nm.host_lobby({"name": "E2E", "port": port, "password": "secret", "max_players": 2, "seed": 777, "host_name": "Hôte"}) == OK, "[hôte] écoute sur le port TCP %d" % port)
+	check(nm.host_lobby({"name": "E2E", "port": port, "password": "secret", "max_players": 2, "seed": 777, "host_name": "Hôte", "relay_url": relay}) == OK, "[hôte] écoute sur le port TCP %d%s" % [port, " (relais %s)" % relay if relay != "" else ""])
+	if relay != "":
+		var t0 := 0.0
+		while nm.relay_link == "" and t0 < 10.0:
+			await get_tree().create_timer(0.1).timeout
+			t0 += 0.1
+		check(nm.relay_link != "" and nm.share_address() == nm.relay_link, "[hôte] le relais a donné un lien : %s" % nm.relay_link)
+		print("SHARE ", nm.relay_link)
 	print("HOST_READY")
 	var t := 0.0
 	var saw_guest := false
@@ -45,11 +52,12 @@ func _host(port: int, seconds: float) -> void:
 	get_tree().quit(1 if fails else 0)
 
 
-func _client(port: int, pwd: String, expected: String) -> void:
+func _client(port: int, pwd: String, expected: String, link: String) -> void:
 	var nm := NetManager
 	var res := []
 	nm.join_result.connect(func(ok: bool, why: String, d: Dictionary) -> void: res.append([ok, why, d]), CONNECT_ONE_SHOT)
-	check(nm.join("127.0.0.1", port, pwd, "Invité", "Mage") == OK, "[client] connexion lancée vers 127.0.0.1:%d" % port)
+	var err: int = nm.join(link, 0, pwd, "Invité", "Mage") if link != "" else nm.join("127.0.0.1", port, pwd, "Invité", "Mage")
+	check(err == OK, "[client] connexion lancée vers %s" % (link if link != "" else "127.0.0.1:%d" % port))
 	var t := 0.0
 	while res.is_empty() and t < 20.0:
 		await get_tree().create_timer(0.1).timeout
