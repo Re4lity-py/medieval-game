@@ -50,6 +50,7 @@ func _ready() -> void:
 
 	# --- haut droite (sous l'horloge) : suivi des quêtes, toujours visible ---
 	add_child(QuestTracker.new())
+	add_child(HintManager.new())
 
 	# --- bas droite : or / arme ---
 	_gold = UIStyle.label("", 18, UIStyle.GOLD)

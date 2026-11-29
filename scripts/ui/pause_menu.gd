@@ -5,6 +5,7 @@ extends UIPanel
 signal quit_to_title_requested
 signal invite_requested
 signal join_requested
+signal controls_requested
 
 var _options_box: VBoxContainer
 var _quality: OptionButton
@@ -39,6 +40,9 @@ func _ready() -> void:
 	_join_btn = UIStyle.button("Rejoindre une partie", 300)
 	_join_btn.pressed.connect(func(): join_requested.emit())
 	root.add_child(_join_btn)
+	var ctl := UIStyle.button("Contrôles (touches, manette)", 300)
+	ctl.pressed.connect(func(): controls_requested.emit())
+	root.add_child(ctl)
 	var opt := UIStyle.button("Options", 300)
 	opt.pressed.connect(func(): _options_box.visible = not _options_box.visible)
 	root.add_child(opt)
@@ -99,6 +103,12 @@ func _build_options() -> void:
 	_check("Glow", GameSettings.glow, func(on): GameSettings.glow = on; GameSettings.apply())
 	_check("Brouillard volumétrique", GameSettings.volumetric_fog, func(on): GameSettings.volumetric_fog = on; GameSettings.apply())
 	_check("TAA (anti-crénelage)", GameSettings.taa, func(on): GameSettings.taa = on; GameSettings.apply())
+	HintManager.load_state()
+	_check("Astuces de jeu", HintManager.enabled, func(on): HintManager.enabled = on; HintManager.save_state())
+	var again := Button.new()
+	again.text = "Réafficher les astuces"
+	again.pressed.connect(func(): HintManager.reset_seen())
+	_row("Astuces déjà vues", again)
 
 
 func _refresh_options() -> void:

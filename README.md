@@ -22,7 +22,7 @@ dialogues, marchands, sauvegarde/chargement.
 
 ## Contrôles (touches physiques : ZQSD sur AZERTY)
 Déplacement ZQSD · Souris : caméra · Shift : sprint · Espace : saut · E : interagir/monter/descendre · clic gauche : épée / tirer
-· clic droit : viser à l'arc · H : siffler le cheval · menu à onglets : I/Tab inventaire · J quêtes · M/Verr. Maj. carte · F1 : aide · F3 : debug
+· clic droit : viser à l'arc · H : siffler le cheval · menu à onglets : I/Tab inventaire · J quêtes · M/Verr. Maj. carte (touches modifiables : Pause > Contrôles ; manette supportée) · F1 : aide · F3 : debug
 · PageUp/PageDown : vitesse du temps · Échap : pause/options.
 Cheval : W/S accélèrent/ralentissent (pas, trot, petit galop, galop), Espace saute.
 
@@ -149,3 +149,9 @@ Prologue *Les bandits des ruines* -> *Une lettre pour le château* -> I. *Les in
 - **Minage** (`OreVein`) : des veines de fer et de charbon se trouvent dans les ruines, les repaires de bandits, les belvédères et les fermes abandonnées. Il faut une **pioche** (donnée par la quête *Minerai pour la forge*, ou achetée chez Gareth / Otto). 4 coups par veine, qui se reconstitue 3 jours plus tard.
 - **Forge de Gareth** (dialogue > « Utiliser la forge ») : fondre des lingots (2 minerais + 1 charbon), forger flèches, épée de fer, cotte de mailles ; épée d'acier et armure de plates déblocables par quêtes. Recettes dans `scripts/rpg/recipe_db.gd`.
 - **Quêtes du forgeron** : *Minerai pour la forge* > *Les premiers lingots* > *Le chef-d'œuvre de Gareth* (récompense : la *Lame de Gareth*).
+
+## Finitions : contrôles, manette, astuces
+
+- **Manette** : stick gauche = déplacement, stick droit = caméra, A saut, X interagir, B marcher lentement, Y soin, RT attaquer, LT viser, croix = armes / cheval, Back inventaire, RB quêtes, R3 carte, Start pause. Les menus restent à la souris pour l'instant.
+- **Remappage** (`Pause > Contrôles`, `ControlsPanel`) : clavier/souris et manette séparés, détection des conflits (la touche est retirée de l'ancienne action), réinitialisation, sauvegarde dans `user://bindings.cfg` (seuls les écarts sont stockés). Table des actions : `scripts/autoload/input_setup.gd`.
+- **Astuces** (`HintManager`) : conseils contextuels affichés une seule fois (déplacement, interaction, quêtes, combat, pioche, cheval, nuit), qui citent les touches *actuelles*. Désactivables ou réinitialisables dans `Pause > Options`.
