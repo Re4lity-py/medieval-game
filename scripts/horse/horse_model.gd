@@ -314,14 +314,13 @@ static func build(root: Node3D, coat_index: int) -> Dictionary:
 		knees.append(knee)
 
 	# --- Selle : tapis, selle (troussequin / pommeau), sangle, étriers
-	var cloth := _flat(Color(0.55, 0.12, 0.12), 0.9)
+	var cloth := _flat(Color(0.24, 0.35, 0.23), 0.92)    # tapis vert sobre (cheval de voyage)
 	var sad := _flat(Color(0.34, 0.18, 0.09), 0.6)
 	_box(root, Vector3(0.7, 0.04, 0.78), Vector3(0, 1.545, -0.05), cloth)
-	var gold := _flat(Color(0.78, 0.64, 0.25), 0.35, 0.7)
+	var gold := _flat(Color(0.56, 0.56, 0.6), 0.4, 0.75)    # ferrures en fer (sobre)
+	var stitch := _flat(Color(0.15, 0.23, 0.15), 0.92)
 	for sx in [-1.0, 1.0]:
-		_box(root, Vector3(0.025, 0.045, 0.8), Vector3(sx * 0.35, 1.545, -0.05), gold)    # galon latéral
-	_box(root, Vector3(0.72, 0.045, 0.025), Vector3(0, 1.545, 0.35), gold)                # galon arrière
-	_box(root, Vector3(0.72, 0.045, 0.025), Vector3(0, 1.545, -0.45), gold)               # galon avant
+		_box(root, Vector3(0.02, 0.045, 0.8), Vector3(sx * 0.35, 1.545, -0.05), stitch)   # bordure cousue
 	_box(root, Vector3(0.54, 0.07, 0.62), Vector3(0, 1.585, -0.05), sad)
 	_box(root, Vector3(0.38, 0.12, 0.09), Vector3(0, 1.63, 0.24), sad)       # troussequin
 	_box(root, Vector3(0.14, 0.12, 0.09), Vector3(0, 1.64, -0.33), sad)      # pommeau
@@ -329,11 +328,34 @@ static func build(root: Node3D, coat_index: int) -> Dictionary:
 		_box(root, Vector3(0.03, 0.34, 0.06), Vector3(sx * 0.36, 1.3, -0.05), leather)    # étrivière
 		_box(root, Vector3(0.07, 0.025, 0.1), Vector3(sx * 0.36, 1.12, -0.05), ring)      # étrier
 		_box(root, Vector3(0.05, 0.55, 0.05), Vector3(sx * 0.345, 1.02, -0.05), leather)  # sangle
+	# Paquetage de voyage : couchage roulé, sacoches, gourde
+	var pack := _flat(Color(0.35, 0.2, 0.1), 0.8)
+	var roll_m := _flat(Color(0.48, 0.42, 0.29), 0.95)
+	var roll := CylinderMesh.new()
+	roll.top_radius = 0.095
+	roll.bottom_radius = 0.095
+	roll.height = 0.68
+	roll.radial_segments = 12
+	var rm := _mi(root, roll, roll_m, Vector3(0, 1.7, 0.4))
+	rm.rotation = Vector3(0, 0, PI / 2.0)
+	for sx in [-1.0, 1.0]:
+		_box(root, Vector3(0.03, 0.05, 0.1), Vector3(sx * 0.2, 1.7, 0.4), leather)         # sangles du couchage
+		_box(root, Vector3(0.12, 0.3, 0.36), Vector3(sx * 0.42, 1.28, 0.42), pack)         # sacoche
+		_box(root, Vector3(0.13, 0.05, 0.38), Vector3(sx * 0.42, 1.43, 0.42), leather)     # rabat
+		_box(root, Vector3(0.14, 0.04, 0.05), Vector3(sx * 0.42, 1.32, 0.42), gold)        # boucle
+		_box(root, Vector3(0.05, 0.3, 0.05), Vector3(sx * 0.36, 1.5, 0.42), leather)       # courroie
+	var flask := CylinderMesh.new()
+	flask.top_radius = 0.055
+	flask.bottom_radius = 0.065
+	flask.height = 0.17
+	flask.radial_segments = 8
+	_mi(root, flask, _flat(Color(0.42, 0.28, 0.14), 0.7), Vector3(-0.4, 1.34, -0.3))
+	_box(root, Vector3(0.025, 0.04, 0.04), Vector3(-0.4, 1.45, -0.3), leather)
 	# Poitrail : sangle autour de la poitrine, avec médaillon
 	_box(root, Vector3(0.62, 0.05, 0.05), Vector3(0, 1.1, -0.98), leather, Vector3(0.2, 0, 0))
 	for sx in [-1.0, 1.0]:
 		_box(root, Vector3(0.04, 0.05, 0.5), Vector3(sx * 0.31, 1.3, -0.72), leather, Vector3(0.0, 0, sx * 0.1))
-	_box(root, Vector3(0.07, 0.07, 0.03), Vector3(0, 1.0, -1.02), gold)
+	_box(root, Vector3(0.05, 0.06, 0.03), Vector3(0, 1.0, -1.02), gold)    # boucle de poitrail
 	# Croupière : sangle sur la croupe jusqu'à la queue
 	_box(root, Vector3(0.04, 0.04, 0.5), Vector3(0, 1.62, 0.7), leather, Vector3(0.08, 0, 0))
 	for sx in [-1.0, 1.0]:
