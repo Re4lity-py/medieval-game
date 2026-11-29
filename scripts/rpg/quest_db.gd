@@ -6,6 +6,7 @@ extends RefCounted
 ##   collect : posséder `count` exemplaires de l'objet `target`
 ##   talk    : parler à un PNJ (choix de dialogue "turn_in")
 ##   goto    : entrer dans le périmètre du lieu `target` (id de site)
+##   craft   : forger `count` exemplaires de l'objet `target` à la forge de Gareth (RecipeDB)
 ## Champs facultatifs d'une quête :
 ##   requires : quêtes à avoir terminées avant de pouvoir la prendre
 ##   chapter  : intitulé de chapitre affiché au démarrage (intrigue principale)
@@ -239,12 +240,12 @@ static func _build() -> void:
 	}
 	_quests["iron_ore"] = {
 		"title": "Minerai pour la forge",
-		"summary": "Gareth, le forgeron du château, n'a plus de fer. Les murs des vieilles ruines en sont pleins, mais les bandits y rôdent.",
+		"summary": "Gareth, le forgeron du château, n'a plus de fer. Les murs des vieilles ruines en sont pleins, mais les bandits y rôdent. (Les ruines et les repaires cachent aussi des veines à piocher.)",
 		"objectives": [
 			{"type": "collect", "target": "iron_ore", "count": 4, "text": "Ramasser du minerai de fer dans les ruines"},
 			{"type": "talk", "target": "smith_gareth", "text": "Apporter le minerai à Gareth"},
 		],
-		"rewards": {"gold": 200, "take_items": {"iron_ore": 4}, "flag": "gareth_discount"},
+		"rewards": {"gold": 200, "items": {"pickaxe": 1}, "take_items": {"iron_ore": 4}, "flag": "gareth_discount"},
 	}
 	_quests["moonflower"] = {
 		"title": "Fleurs de lune",
@@ -255,6 +256,28 @@ static func _build() -> void:
 			{"type": "talk", "target": "healer_mara", "text": "Rapporter les fleurs à Mara, à Brookham"},
 		],
 		"rewards": {"gold": 100, "items": {"healing_potion": 4}, "take_items": {"moonflower": 2}, "max_hp": 10, "flag": "isabeau_saved"},
+	}
+	_quests["forge_basics"] = {
+		"title": "Les premiers lingots",
+		"requires": ["iron_ore"],
+		"summary": "Gareth veut t'apprendre le métier : extraire du minerai avec ta pioche (veines dans les ruines, les repaires et les lieux isolés), récolter du charbon, puis fondre des lingots à sa forge.",
+		"objectives": [
+			{"type": "collect", "target": "iron_ore", "count": 4, "text": "Piocher 4 minerais de fer dans les veines"},
+			{"type": "collect", "target": "coal", "count": 2, "text": "Récolter 2 charbons (veines noires, ou chez Gareth)"},
+			{"type": "craft", "target": "iron_ingot", "count": 2, "text": "Fondre 2 lingots de fer à la forge de Gareth"},
+			{"type": "talk", "target": "smith_gareth", "text": "Montrer tes lingots à Gareth"},
+		],
+		"rewards": {"gold": 120, "items": {"sword_iron": 1}, "flag": "forge_apprentice"},
+	}
+	_quests["forge_masterwork"] = {
+		"title": "Le chef-d'œuvre de Gareth",
+		"requires": ["forge_basics"],
+		"summary": "Gareth rêve de forger une dernière lame digne des chevaliers. Il lui faut cinq lingots de fer, que tu fondras toi-même.",
+		"objectives": [
+			{"type": "collect", "target": "iron_ingot", "count": 5, "text": "Rapporter 5 lingots de fer (à fondre à la forge)"},
+			{"type": "talk", "target": "smith_gareth", "text": "Remettre les lingots à Gareth"},
+		],
+		"rewards": {"gold": 250, "items": {"sword_gareth": 1}, "take_items": {"iron_ingot": 5}, "flag": "gareth_master"},
 	}
 	var treasure_objs: Array = []
 	for tid in pois_of("poi_treasure_"):

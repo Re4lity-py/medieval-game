@@ -19,7 +19,6 @@ var _horse: ProgressBar
 var _clock: Label
 var _gold: Label
 var _weapon: Label
-var _quest: Label
 var _prompt: Label
 var _notifs: VBoxContainer
 var _cross: Crosshair
@@ -49,10 +48,8 @@ func _ready() -> void:
 	_clock.custom_minimum_size = Vector2(280, 0)
 	add_child(_clock)
 
-	# --- bas gauche : quête ---
-	_quest = UIStyle.label("", 15)
-	UIStyle.place(_quest, Control.PRESET_BOTTOM_LEFT, Vector2(20, -110))
-	add_child(_quest)
+	# --- haut droite (sous l'horloge) : suivi des quêtes, toujours visible ---
+	add_child(QuestTracker.new())
 
 	# --- bas droite : or / arme ---
 	_gold = UIStyle.label("", 18, UIStyle.GOLD)
@@ -121,8 +118,6 @@ func _process(_delta: float) -> void:
 			_weapon.text = "[2] %s  (flèches : %d)" % [it2.display_name if it2 != null else "Aucun arc", Inventory.count("arrow")]
 		_:
 			_weapon.text = "[3] Mains nues"
-	var q := QuestManager.tracked_text()
-	_quest.text = ("Quêtes\n" + q) if q != "" else ""
 	_prompt.text = p.interact_prompt if not GameState.is_ui_open() else ""
 	_cross.visible = not GameState.is_ui_open()
 	_cross.show_ring = p.weapon == PlayerController.Weapon.RANGED

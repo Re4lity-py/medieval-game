@@ -7,15 +7,17 @@ signal host_session_requested(opts: Dictionary)
 signal join_session_requested(address: String, port: int, password: String, player_name: String, kind: String)
 
 var hud: Hud
-var inventory: InventoryPanel
-var quests: QuestPanel
+var menu: GameMenu                # menu à onglets : carte / quêtes / inventaire
+var inventory: InventoryPanel     # page « Inventaire » du menu
+var quests: QuestPanel            # page « Quêtes » du menu
+var map: MapPanel                 # page « Carte » du menu
 var dialogue: DialoguePanel
 var shop: ShopPanel
+var forge: ForgePanel
 var pause: PauseMenu
 var invite_panel: InvitePanel
 var join_panel: JoinPanel
 var overlays: Overlays
-var map: MapPanel
 
 
 func _ready() -> void:
@@ -28,14 +30,17 @@ func _ready() -> void:
 	hud = Hud.new()
 	inventory = InventoryPanel.new()
 	quests = QuestPanel.new()
+	map = MapPanel.new()
+	menu = GameMenu.new()
+	menu.setup(map, quests, inventory)
 	dialogue = DialoguePanel.new()
 	shop = ShopPanel.new()
+	forge = ForgePanel.new()
 	pause = PauseMenu.new()
 	invite_panel = InvitePanel.new()
 	join_panel = JoinPanel.new()
 	overlays = Overlays.new()
-	map = MapPanel.new()
-	for c in [hud, inventory, quests, dialogue, shop, map, pause, invite_panel, join_panel, overlays]:
+	for c in [hud, menu, dialogue, shop, forge, pause, invite_panel, join_panel, overlays]:
 		root.add_child(c)
 	root.add_child(NetHud.new())     # liste des joueurs (visible seulement en ligne)
 	root.add_child(ChatBox.new())    # chat (T / Entrée)
@@ -65,7 +70,7 @@ func _on_ui_state(open: bool) -> void:
 
 
 func _any_modal_open() -> bool:
-	return dialogue.is_open or shop.is_open or pause.is_open or invite_panel.is_open or join_panel.is_open or inventory.is_open or quests.is_open or map.is_open
+	return dialogue.is_open or shop.is_open or forge.is_open or pause.is_open or invite_panel.is_open or join_panel.is_open or menu.is_open
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -79,12 +84,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			dialogue.close()
 		elif shop.is_open:
 			shop.close()
-		elif inventory.is_open:
-			inventory.close()
-		elif quests.is_open:
-			quests.close()
-		elif map.is_open:
-			map.close()
+		elif forge.is_open:
+			forge.close()
+		elif menu.is_open:
+			menu.close()
 		elif invite_panel.is_open:
 			invite_panel.close()
 		elif join_panel.is_open:
@@ -95,20 +98,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			pause.open()
 	elif event.is_action_pressed("inventory"):
-		if inventory.is_open:
-			inventory.close()
-		elif not _any_modal_open():
-			inventory.open()
+		if menu.is_open or not _any_modal_open():
+			menu.toggle_tab(GameMenu.Tab.INVENTORY)
 	elif event.is_action_pressed("quest_log"):
-		if quests.is_open:
-			quests.close()
-		elif not _any_modal_open():
-			quests.open()
+		if menu.is_open or not _any_modal_open():
+			menu.toggle_tab(GameMenu.Tab.QUESTS)
 	elif event.is_action_pressed("map"):
-		if map.is_open:
-			map.close()
-		elif not _any_modal_open():
-			map.open()
+		if menu.is_open or not _any_modal_open():
+			menu.toggle_tab(GameMenu.Tab.MAP)
 	elif event.is_action_pressed("quick_save") and not _any_modal_open():
 		SaveManager.save_game("manual")
 	elif event.is_action_pressed("quick_load") and not dialogue.is_open:

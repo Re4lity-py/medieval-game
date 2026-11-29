@@ -21,6 +21,8 @@ signal talked_to(npc_id: String)
 signal location_entered(site_id: String)
 signal dialogue_requested(npc: Node)
 signal shop_requested(npc: Node)
+signal forge_requested(npc: Node)
+signal item_crafted(item_id: String, count: int)
 
 # --- Temps / météo ---
 signal hour_changed(hour: float)

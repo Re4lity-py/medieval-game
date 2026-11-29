@@ -114,6 +114,7 @@ func _build_site(site: Dictionary, root: Node3D) -> void:
 	if String(site["id"]) == "brookham":
 		_spawn_herbs(site, root, rng)
 	_spawn_quest_pickups(site, root)
+	_spawn_ore_veins(site, root)
 	root.set_meta("ready", true)
 
 
@@ -132,6 +133,28 @@ func _spawn_quest_pickups(site: Dictionary, root: Node3D) -> void:
 		pk.position = lp
 		pk.rotation.y = ang
 		root.add_child(pk)
+
+
+## Veines de minerai / charbon du site (voir OreVein). Placement déterministe en anneau autour du centre.
+func _spawn_ore_veins(site: Dictionary, root: Node3D) -> void:
+	var defs := OreVein.defs_for_site(site)
+	if defs.is_empty():
+		return
+	var radius := float(site["radius"])
+	var n := 0
+	for def in defs:
+		var h := absi(String(def["vid"]).hash())
+		var ang := float(h % 628) / 100.0 + float(n) * 2.1
+		var ring := clampf(radius * 0.8, 6.0, 30.0) + float(h % 5)
+		var lp := Vector3(cos(ang) * ring, 0.0, sin(ang) * ring)
+		var g := root.to_global(lp)
+		lp.y = wg.height_at(g.x, g.z) - root.global_position.y
+		var vein := OreVein.new()
+		vein.setup(def)
+		vein.position = lp
+		vein.rotation.y = ang
+		root.add_child(vein)
+		n += 1
 
 
 func _build_village(site: Dictionary, root: Node3D, rng: RandomNumberGenerator, info: Dictionary) -> void:

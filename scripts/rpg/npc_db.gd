@@ -89,3 +89,15 @@ static func _group(prefix: String, count: int, role: String, faction: String, na
 			nm = "Garde " + nm
 		out.append(_npc("%s_%d" % [prefix, i], nm, role, faction))
 	return out
+
+
+## Nom affiché d'un PNJ nommé ("" si inconnu) : scanne les rosters des sites.
+static func name_of(npc_id: String) -> String:
+	var wg = GameState.worldgen
+	if wg == null:
+		return ""
+	for site in wg.sites:
+		for n in roster(String(site["id"])):
+			if String(n["id"]) == npc_id:
+				return String(n["name"])
+	return ""

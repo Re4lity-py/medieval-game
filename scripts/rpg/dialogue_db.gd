@@ -3,7 +3,7 @@ extends RefCounted
 ## Dialogues. Chaque noeud : {"speaker": String, "text": String, "choices": [ {"text", "action"?, "next"?} ]}
 ## Les dialogues sont construits à la demande selon l'état des quêtes, les choix faits, l'heure et la météo.
 ## Actions de choix (plusieurs possibles, séparées par « | ») :
-##   "start_quest:<id>", "turn_in", "shop", "heal", "rest", "set_flag:<flag>", "give_gold:<n>", "give_item:<id>:<n>",
+##   "start_quest:<id>", "turn_in", "shop", "forge", "heal", "rest", "set_flag:<flag>", "give_gold:<n>", "give_item:<id>:<n>",
 ##   "reveal_poi:<id>" (jetons : @ledger, @chief, @treasures, @shrines), "close".
 ## Les PNJ qui donnent / reçoivent des quêtes sont décrits dans GIVERS (voir _quest_dialogue).
 
@@ -90,7 +90,19 @@ const GIVERS := {
 			"accept": "Je m'en occupe.", "reply": "Cherche dans les ruines, des blocs sombres tachés de rouille. Et reviens entier !",
 			"remind": "Quatre morceaux de minerai, tous dans les ruines. Je t'attends à la forge.",
 			"waiting": "Alors, ce minerai ?", "turnin": "Voici quatre blocs de minerai de fer.",
-			"done": "De la belle ouvrage ! Dorénavant, mes prix sont à ta mesure : un cinquième de moins pour toi. Voici aussi de quoi te payer."},
+			"done": "De la belle ouvrage ! Dorénavant, mes prix sont à ta mesure : un cinquième de moins pour toi. Tiens, prends aussi cette pioche : les veines de minerai sont à qui sait les chercher."},
+		{"quest": "forge_basics",
+			"offer": "Tu as de bons bras. Si tu veux, je t'apprends le métier. Avec ta pioche, extrais quatre minerais de fer dans les veines (ruines, repaires, endroits isolés) et deux charbons dans les veines noires. Ensuite, à ma forge, tu fondras deux lingots : deux minerais et un charbon par lingot.",
+			"accept": "Apprenez-moi.", "reply": "Pioche sur les veines avec [E]. Quand tu auras tout, viens me voir et choisis « Utiliser la forge ».",
+			"remind": "Minerai, charbon, puis la forge : deux lingots. Je t'attends.",
+			"waiting": "Montre-moi ces lingots.", "turnin": "Voici deux lingots de fer.",
+			"done": "Propre, régulier... Tu as la main. Tiens, une épée de fer, et je t'apprends la trempe : l'épée d'acier est à ta portée désormais."},
+		{"quest": "forge_masterwork",
+			"offer": "J'ai une dernière ambition : forger une lame dont on parlera encore dans cent ans. Il me faut cinq lingots de ta façon. Si tu me les rapportes, la lame est à toi, et je te forgerai aussi des armures de plates.",
+			"accept": "Cinq lingots, c'est promis.", "reply": "Dix minerais et cinq charbons, à la forge. Ne ménage pas ta peine.",
+			"remind": "Cinq lingots de fer, à fondre à la forge. Je t'attends.",
+			"waiting": "Alors, ces cinq lingots ?", "turnin": "Voici cinq lingots de fer.",
+			"done": "(Il les soupèse en silence.) ... Regarde bien. (Il frappe, il trempe. La lame chante.) Elle est à toi. Et mes plates aussi, désormais."},
 	],
 	"hunter_wulf": [
 		{"quest": "raven_whispers",
@@ -137,7 +149,9 @@ static func get_dialogue(npc: Node) -> Dictionary:
 			return _quest_dialogue(npc, nm, "Pour toi, la chambre est offerte, ami !" if free else "Bienvenue à l'auberge ! Un lit pour la nuit ne coûte que 5 pièces d'or.", [
 				_c("Dormir jusqu'au matin (gratuit)." if free else "Dormir jusqu'au matin (5 or).", "rest"),
 				_c("Voir les provisions.", "shop"), _c("Non merci.")])
-		"merchant_brenna", "merchant_lina", "smith_gareth", "hunter_wulf":
+		"smith_gareth":
+			return _quest_dialogue(npc, nm, _shop_greeting(npc_id), _smith_choices())
+		"merchant_brenna", "merchant_lina", "hunter_wulf":
 			return _quest_dialogue(npc, nm, _shop_greeting(npc_id), _shop_choices())
 		"monk_anselme":
 			return _quest_dialogue(npc, nm, _anselme_greeting(), [_c("Que la paix soit avec vous.")])
@@ -196,6 +210,8 @@ static func _run_one(action: String, npc: Node) -> void:
 				EventBus.notify.emit("Noté sur votre carte (touche M) : %s." % ", ".join(names), 5.0)
 		"shop":
 			EventBus.shop_requested.emit(npc)
+		"forge":
+			EventBus.forge_requested.emit(npc)
 		"heal":
 			var player: PlayerController = GameState.player as PlayerController
 			if player == null:
@@ -300,6 +316,12 @@ static func _shop_greeting(npc_id: String) -> String:
 		"smith_gareth":
 			return "Bienvenue à la forge. Ce que je fabrique, ça dure."
 	return "Bienvenue ! Regardez mes marchandises, voyageur."
+
+
+static func _smith_choices() -> Array:
+	if WorldClock.hour < 8.0 or WorldClock.hour >= 20.0:
+		return [_c("Au revoir.")]
+	return [_c("Voir les marchandises.", "shop"), _c("Utiliser la forge.", "forge"), _c("Au revoir.")]
 
 
 static func _shop_choices() -> Array:

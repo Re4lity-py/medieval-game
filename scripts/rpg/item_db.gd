@@ -9,9 +9,9 @@ const TRADER_STOCK := {"bread": 8, "apple": 10, "cheese": 6, "healing_potion": 5
 const INITIAL_STOCK := {
 	"merchant_brenna": {"bread": 12, "apple": 12, "cheese": 6, "healing_potion": 4, "arrow": 80,
 		"sword_iron": 1, "bow_hunter": 1, "tunic": 2},
-	"merchant_otto": {"bread": 10, "cheese": 8, "healing_potion": 6, "arrow": 50, "tunic": 2, "mail": 1},
+	"merchant_otto": {"bread": 10, "cheese": 8, "healing_potion": 6, "arrow": 50, "tunic": 2, "mail": 1, "pickaxe": 2},
 	"merchant_lina": {"apple": 30, "bread": 20, "cheese": 10, "arrow": 40},
-	"smith_gareth": {"sword_iron": 3, "sword_knight": 1, "bow_long": 1, "mail": 2, "plate": 1, "arrow": 120},
+	"smith_gareth": {"sword_iron": 3, "sword_knight": 1, "bow_long": 1, "mail": 2, "plate": 1, "arrow": 120, "pickaxe": 6, "coal": 20, "iron_ingot": 2},
 	"innkeeper_tom": {"bread": 15, "cheese": 8, "apple": 10},
 	"hunter_wulf": {"bow_hunter": 2, "bow_long": 1, "arrow": 200, "apple": 8},
 }
@@ -106,6 +106,12 @@ static func _build() -> void:
 	_def("parcel", "Colis de Brenna", "Un paquet ficelé, lourd comme des pièces.", Q, 0, {"color": Color(0.7, 0.55, 0.35)})
 	_def("ale_barrel", "Tonneau de bière", "La « Réserve » de l'auberge de Tom.", Q, 0, {"color": Color(0.55, 0.35, 0.18)})
 	_def("grain_sack", "Sac de grain", "Un sac de blé, encore marqué du sceau de Stonefield.", Q, 0, {"color": Color(0.85, 0.75, 0.5)})
-	_def("iron_ore", "Minerai de fer", "Un bloc de roche sombre veinée de rouille.", Q, 0, {"color": Color(0.35, 0.3, 0.3)})
+	_def("iron_ore", "Minerai de fer", "Un bloc de roche sombre veinée de rouille. À fondre à la forge.", ItemData.Type.MATERIAL, 12, {"color": Color(0.35, 0.3, 0.3)})
 	_def("moonflower", "Fleur de lune", "Une corolle pâle qui luit faiblement dans le noir.", Q, 0, {"color": Color(0.6, 0.85, 1.0)})
 	_def("lord_signet", "Chevalière de Roderick", "Frappée aux armes du château : les portes s'ouvrent devant elle.", X, 250, {"color": Color(0.9, 0.75, 0.2)})
+	# --- Minage et forge ---
+	_def("pickaxe", "Pioche", "Outil de mineur : permet d'extraire le minerai des veines (touche E).", ItemData.Type.TOOL, 45, {"color": Color(0.55, 0.5, 0.45)})
+	_def("coal", "Charbon", "Combustible indispensable pour fondre le minerai.", ItemData.Type.MATERIAL, 6, {"color": Color(0.12, 0.12, 0.13)})
+	_def("iron_ingot", "Lingot de fer", "Du fer pur, prêt à être forgé.", ItemData.Type.MATERIAL, 35, {"color": Color(0.6, 0.62, 0.66)})
+	_def("sword_steel", "Épée d'acier", "Lame trempée par un forgeron qui connaît son métier.", W, 200, {"damage": 26.0, "color": Color(0.82, 0.86, 0.92)})
+	_def("sword_gareth", "Lame de Gareth", "Le chef-d'œuvre du forgeron : un acier si pur qu'il chante au vent.", W, 550, {"damage": 36.0, "color": Color(0.95, 0.97, 1.0)})

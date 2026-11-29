@@ -3,17 +3,20 @@ extends Node
 
 var active: Dictionary = {}      # quest_id -> {"step": int, "progress": int}
 var completed: Array = []
+var untracked: Dictionary = {}   # quest_id -> true : quêtes que le joueur ne veut pas voir dans le HUD
 
 
 func _ready() -> void:
 	EventBus.npc_killed.connect(_on_npc_killed)
 	EventBus.item_added.connect(_on_item_added)
 	EventBus.location_entered.connect(_on_location_entered)
+	EventBus.item_crafted.connect(_on_item_crafted)
 
 
 func reset() -> void:
 	active.clear()
 	completed.clear()
+	untracked.clear()
 	QuestDB.reset()      # les quêtes dépendent des lieux générés (graine du monde)
 
 
@@ -71,15 +74,38 @@ func objective_text(quest_id: String) -> String:
 		text += " (%d/%d)" % [active[quest_id].progress, obj.count]
 	elif obj.type == "collect":
 		text += " (%d/%d)" % [mini(Inventory.count(obj.target), obj.count), obj.count]
+	elif obj.type == "craft":
+		text += " (%d/%d)" % [mini(int(active[quest_id].progress), int(obj.count)), obj.count]
 	return text
 
 
-## Texte affiché dans le HUD : jusqu'à 3 quêtes actives, intrigue principale d'abord.
-func tracked_text() -> String:
-	var ids: Array = active.keys()
+## Quêtes affichées dans le HUD : jusqu'à 3 quêtes actives non masquées, intrigue principale d'abord.
+func tracked_ids() -> Array:
+	var ids: Array = []
+	for id in active.keys():
+		if not untracked.has(id):
+			ids.append(id)
 	ids.sort_custom(func(x, y): return int(bool(QuestDB.get_quest(x).get("main", false))) > int(bool(QuestDB.get_quest(y).get("main", false))))
+	return ids.slice(0, 3)
+
+
+func is_tracked(quest_id: String) -> bool:
+	return active.has(quest_id) and not untracked.has(quest_id)
+
+
+## Suit / ne suit plus une quête dans le HUD.
+func toggle_tracked(quest_id: String) -> void:
+	if untracked.has(quest_id):
+		untracked.erase(quest_id)
+	else:
+		untracked[quest_id] = true
+	EventBus.quest_updated.emit(quest_id)
+
+
+## Texte brut du suivi (conservé pour compatibilité).
+func tracked_text() -> String:
 	var lines: PackedStringArray = []
-	for id in ids.slice(0, 3):
+	for id in tracked_ids():
 		var q := QuestDB.get_quest(id)
 		lines.append("%s%s\n  - %s" % ["★ " if q.get("main", false) else "", q.title, objective_text(id)])
 	return "\n".join(lines)
@@ -105,6 +131,10 @@ func objective_sites(quest_id: String) -> Array:
 				out.append("brookham")
 			elif obj.target == "bandit_insignia":
 				out.append_array(["ruins_1", "ruins_2", "ruins_3"])
+		"craft":
+			var fs := NpcDB.site_of("smith_gareth")
+			if fs != "":
+				out.append(fs)
 		"kill":
 			if obj.target == "raven_chief":
 				out.append(QuestDB.chief_camp())
@@ -225,6 +255,17 @@ func _on_npc_killed(npc_id: String, faction: String) -> void:
 				EventBus.quest_updated.emit(id)
 
 
+func _on_item_crafted(item_id: String, count: int) -> void:
+	for id in active.keys():
+		var obj := current_objective(id)
+		if not obj.is_empty() and obj.type == "craft" and obj.target == item_id:
+			active[id].progress += count
+			if active[id].progress >= int(obj.count):
+				_advance(id)
+			else:
+				EventBus.quest_updated.emit(id)
+
+
 func _on_location_entered(site_id: String) -> void:
 	for id in active.keys():
 		var obj := current_objective(id)
@@ -233,7 +274,7 @@ func _on_location_entered(site_id: String) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"active": active.duplicate(true), "completed": completed.duplicate()}
+	return {"active": active.duplicate(true), "completed": completed.duplicate(), "untracked": untracked.keys()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -242,4 +283,7 @@ func from_dict(d: Dictionary) -> void:
 	for id in a.keys():
 		active[id] = {"step": int(a[id].get("step", 0)), "progress": int(a[id].get("progress", 0))}
 	completed = d.get("completed", []).duplicate()
+	untracked = {}
+	for id in d.get("untracked", []):
+		untracked[String(id)] = true
 	EventBus.quest_updated.emit("")
