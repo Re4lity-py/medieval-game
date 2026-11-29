@@ -3,7 +3,7 @@ extends Resource
 ## Définition d'un objet. Les objets du jeu sont déclarés dans ItemDB (code).
 ## Tu peux aussi créer des .tres de ce type dans data/items/ et les enregistrer dans ItemDB.
 
-enum Type { WEAPON, BOW, ARMOR, CONSUMABLE, AMMO, QUEST, MISC }
+enum Type { WEAPON, BOW, ARMOR, CONSUMABLE, AMMO, QUEST, MISC, MATERIAL, TOOL }
 
 @export var id: String = ""
 @export var display_name: String = ""
@@ -24,4 +24,6 @@ func type_name() -> String:
 		Type.CONSUMABLE: return "Consommable"
 		Type.AMMO: return "Munition"
 		Type.QUEST: return "Objet de quête"
+		Type.MATERIAL: return "Matériau"
+		Type.TOOL: return "Outil"
 	return "Divers"

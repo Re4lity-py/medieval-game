@@ -1,10 +1,10 @@
 class_name MapPanel
-extends UIPanel
-## Carte du monde (touche Verr. Maj.). L'image (relief ombré, eau, routes) est calculée UNE fois
+extends MenuPage
+## Onglet Carte du monde (touche M ou Verr. Maj.). L'image (relief ombré, eau, routes) est calculée UNE fois
 ## dans un thread à partir de WorldGen ; les marqueurs (joueur, cheval, sites) sont dessinés en direct.
 
 const MAP_PX := 256          # résolution de l'image (≈ 9 m par pixel)
-const VIEW_PX := 600.0       # taille affichée
+const VIEW_PX := 520.0       # taille affichée (le menu tient dans une fenêtre 1280x720)
 const MIN_VIEW := 360.0      # taille minimale si la fenêtre est petite
 
 var _image: Image = null
@@ -24,19 +24,14 @@ class MapCanvas extends Control:
 
 
 func _ready() -> void:
-	center_with_size(Vector2(VIEW_PX + 28.0, VIEW_PX + 70.0))
-	var v := VBoxContainer.new()
-	add_child(v)
-	var title := UIStyle.label("Carte du royaume", 22, UIStyle.GOLD)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
 	_canvas = MapCanvas.new()
 	(_canvas as MapCanvas).panel = self
 	_canvas.custom_minimum_size = Vector2(VIEW_PX, VIEW_PX)
-	v.add_child(_canvas)
-	_status = UIStyle.label("Verr. Maj. ou Échap : fermer      Nord = haut", 13, Color(0.75, 0.75, 0.7))
+	_canvas.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	add_child(_canvas)
+	_status = UIStyle.label("Nord = haut      Anneau doré / bleu : objectif d'une quête", 13, Color(0.75, 0.75, 0.7))
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(_status)
+	add_child(_status)
 	# Calcul de l'image en tâche de fond (WorldGen est en lecture seule : thread-safe)
 	_task_id = WorkerThreadPool.add_task(_generate, false, "map_image")
 

@@ -22,7 +22,7 @@ dialogues, marchands, sauvegarde/chargement.
 
 ## Contrôles (touches physiques : ZQSD sur AZERTY)
 Déplacement ZQSD · Souris : caméra · Shift : sprint · Espace : saut · E : interagir/monter/descendre · clic gauche : épée / tirer
-· clic droit : viser à l'arc · H : siffler le cheval · I : inventaire · J : quêtes · Verr. Maj. : carte · F1 : aide · F3 : debug
+· clic droit : viser à l'arc · H : siffler le cheval · menu à onglets : I/Tab inventaire · J quêtes · M/Verr. Maj. carte · F1 : aide · F3 : debug
 · PageUp/PageDown : vitesse du temps · Échap : pause/options.
 Cheval : W/S accélèrent/ralentissent (pas, trot, petit galop, galop), Espace saute.
 
@@ -130,7 +130,7 @@ Le créateur de la partie l'**héberge sur son PC** (il joue aussi), en **TCP** 
 - Limites : l'hôte est le serveur (s'il quitte, la session se ferme) ; par Internet, il doit rediriger un port TCP (ou passer par un VPN) ; pas de liste de parties publiques (il n'y a volontairement aucun annuaire : on rejoint avec une adresse ou un lien de relais).
 
 ## Mode histoire : « Le Corbeau d'Aldermere » (ajout)
-15 quêtes (3 à l'origine + 12 nouvelles), des dialogues qui évoluent avec l'histoire, des objets à ramasser dans le monde, un choix moral avec deux fins.
+17 quêtes (3 à l'origine + 14 nouvelles), des dialogues qui évoluent avec l'histoire, des objets à ramasser dans le monde, un choix moral avec deux fins.
 
 **Intrigue principale** (HUD : ★, anneau doré sur la carte) :
 Prologue *Les bandits des ruines* -> *Une lettre pour le château* -> I. *Les insignes du Corbeau* (Edmund) -> II. *Murmures à Ravenhollow* (Wulf) -> III. *Le registre du Corbeau* (repaire des bois, registre à fouiller) -> IV. *Trahison au château* (confrontation du seigneur Roderick : **choix** « Je ne dirai rien au village » ou « Les gens ont le droit de savoir ») -> V. *La chute du Corbeau* (Aubert, frère de Roderick, chef des Corbeaux : 260 PV, masque). Récompense finale selon le choix : 300 or + chevalière de Roderick (silence) **ou** 180 or + épée de la garde (vérité). Les rumeurs des villageois et des gardes, ainsi que les épilogues d'Aldric, Edmund et Roderick, changent selon l'avancée et la fin choisie.
@@ -138,7 +138,14 @@ Prologue *Les bandits des ruines* -> *Une lettre pour le château* -> I. *Les in
 **Quêtes annexes** : *Le tonneau de Tom* (chambre gratuite ensuite), *Un colis pour Lina* (livraison en 2 étapes), *Le pain de l'hiver* (3 sacs de grain dans les repaires), *Minerai pour la forge* (4 minerais dans les ruines ; -20 % chez Gareth), *Fleurs de lune* (Mara ; fleurs visibles **la nuit** près des cercles de pierres ; +10 vie max), *Les cachettes du contrebandier* (Wulf ; marque les caches sur la carte), *Le pèlerinage* (nouveau PNJ frère Anselme à Stonefield ; visiter les sanctuaires ; +20 vie max).
 
 **Mécanismes ajoutés**
-- Quêtes : prérequis (`requires`), chapitres annoncés, récompenses par choix (`rewards_by_flag`), bonus de vie max (`max_hp`), objets rendus à l'étape (`take_items`), cible déjà tuée détectée, suivi de 3 quêtes dans le HUD, marqueurs d'objectif sur la carte (`QuestManager.objective_sites`).
+- Quêtes : prérequis (`requires`), chapitres annoncés, récompenses par choix (`rewards_by_flag`), bonus de vie max (`max_hp`), objets rendus à l'étape (`take_items`), cible déjà tuée détectée, suivi de 3 quêtes dans le HUD (panneau sous l'horloge, quêtes masquables depuis l'onglet Quêtes), objectif `craft` (forger un objet), marqueurs d'objectif sur la carte (`QuestManager.objective_sites`).
 - Objets de quête (`QuestPickup`, définis dans `QuestDB.PICKUP_DEFS`) : visibles seulement quand la quête est active ; ramassés une fois (flag `qp_<id>`).
 - Dialogues : constructeur générique (`DialogueDB.GIVERS` : offre / rappel / remise de quête par PNJ), actions combinables (`set_flag`, `give_gold`, `give_item`, `reveal_poi`, séparées par `|`).
 - Ajouter une quête : l'écrire dans `QuestDB._build`, l'ajouter à `GIVERS` du PNJ concerné (et à `PICKUP_DEFS` s'il y a des objets). Les lieux de l'intrigue s'adaptent à la graine du monde (repères de repli sur les ruines).
+
+## Menu, minage et forge
+
+- **Menu à onglets** (`GameMenu`) : *Carte* (M / Verr. Maj.), *Quêtes* (J), *Inventaire* (I / Tab). La même touche referme, une autre change d'onglet. L'onglet Quêtes liste les quêtes **actives** (étapes, bouton suivre / masquer dans le HUD), **disponibles** (qui les propose et où) et **terminées**.
+- **Minage** (`OreVein`) : des veines de fer et de charbon se trouvent dans les ruines, les repaires de bandits, les belvédères et les fermes abandonnées. Il faut une **pioche** (donnée par la quête *Minerai pour la forge*, ou achetée chez Gareth / Otto). 4 coups par veine, qui se reconstitue 3 jours plus tard.
+- **Forge de Gareth** (dialogue > « Utiliser la forge ») : fondre des lingots (2 minerais + 1 charbon), forger flèches, épée de fer, cotte de mailles ; épée d'acier et armure de plates déblocables par quêtes. Recettes dans `scripts/rpg/recipe_db.gd`.
+- **Quêtes du forgeron** : *Minerai pour la forge* > *Les premiers lingots* > *Le chef-d'œuvre de Gareth* (récompense : la *Lame de Gareth*).

@@ -1,6 +1,6 @@
 class_name InventoryPanel
-extends UIPanel
-## Inventaire : liste des objets, description, utiliser / équiper, jeter.
+extends MenuPage
+## Onglet Inventaire : liste des objets, description, utiliser / équiper, jeter.
 
 var _list: ItemList
 var _desc: RichTextLabel
@@ -13,33 +13,30 @@ var _selected := -1
 
 
 func _ready() -> void:
-	center_with_size(Vector2(760, 440))
-	var root := VBoxContainer.new()
-	add_child(root)
-	root.add_child(UIStyle.label("Inventaire", 24, UIStyle.GOLD))
+	var root: VBoxContainer = self
 
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(cols)
 
 	_list = ItemList.new()
-	_list.custom_minimum_size = Vector2(340, 330)
+	_list.custom_minimum_size = Vector2(285, 380)
 	_list.item_selected.connect(_on_selected)
 	_list.item_activated.connect(func(_i): _on_use())
 	cols.add_child(_list)
 
 	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(360, 0)
+	right.custom_minimum_size = Vector2(310, 0)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cols.add_child(right)
 	_gold = UIStyle.label("", 18, UIStyle.GOLD)
 	right.add_child(_gold)
-	_stats = UIStyle.label("", 14)
+	_stats = UIStyle.label("", 13)
 	right.add_child(_stats)
 	_desc = RichTextLabel.new()
 	_desc.bbcode_enabled = true
 	_desc.fit_content = false
-	_desc.custom_minimum_size = Vector2(340, 170)
+	_desc.custom_minimum_size = Vector2(300, 170)
 	_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_desc)
 	var btns := HBoxContainer.new()
@@ -50,7 +47,7 @@ func _ready() -> void:
 	_drop_btn = UIStyle.button("Jeter", 90)
 	_drop_btn.pressed.connect(_on_drop)
 	btns.add_child(_drop_btn)
-	root.add_child(UIStyle.label("[I] / [Tab] fermer   -   double-clic : utiliser", 13, Color(0.7, 0.7, 0.7)))
+	root.add_child(UIStyle.label("Double-clic : utiliser / équiper", 13, Color(0.7, 0.7, 0.7)))
 
 	EventBus.inventory_changed.connect(refresh)
 
@@ -74,7 +71,7 @@ func refresh() -> void:
 		_list.add_item("%s x%d%s" % [it.display_name, Inventory.count(id), "  (équipé)" if equipped else ""])
 		_ids.append(id)
 	_gold.text = "Or : %d" % Inventory.gold
-	_stats.text = "Dégâts épée : %d   Arc : %d   Défense : %d" % [int(Inventory.melee_damage()), int(Inventory.ranged_damage()), int(Inventory.defense())]
+	_stats.text = "Épée : %d   Arc : %d   Défense : %d" % [int(Inventory.melee_damage()), int(Inventory.ranged_damage()), int(Inventory.defense())]
 	_selected = -1
 	_desc.text = ""
 	_use_btn.disabled = true

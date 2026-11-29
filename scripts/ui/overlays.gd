@@ -34,7 +34,7 @@ func _ready() -> void:
 		"1 : épée   2 : arc   3 : mains nues",
 		"Clic gauche : frapper / bander l'arc (relâcher pour tirer)",
 		"Clic droit : viser (arc)     F : potion / nourriture",
-		"I ou Tab : inventaire     J : quêtes     Verr. Maj. : carte     Echap : pause",
+		"Menu à onglets : I ou Tab inventaire  -  J quêtes  -  M ou Verr. Maj. carte     Echap : pause",
 		"F5 : sauvegarde rapide     F9 : charger     F3 : debug     F1 : cette aide",
 		"PageUp / PageDown : accélérer / ralentir le temps     F7 : changer la météo",
 	]
