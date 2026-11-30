@@ -230,6 +230,36 @@ func _draw_poi(c: Control, s: Dictionary, p: Vector2) -> void:
 			c.draw_circle(p, 5.0, col)
 			c.draw_line(p + Vector2(-3, -3), p + Vector2(3, 3), Color.BLACK, 1.5)
 			c.draw_line(p + Vector2(-3, 3), p + Vector2(3, -3), Color.BLACK, 1.5)
+		"mine":
+			col = Color(0.75, 0.6, 0.45)
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-7, 5), p + Vector2(0, -6), p + Vector2(7, 5)]), col)
+			c.draw_rect(Rect2(p + Vector2(-2, 0), Vector2(4, 5)), Color.BLACK)
+		"buildsite":
+			col = Color(1.0, 0.85, 0.5)
+			c.draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), col, false, 2.0)
+			c.draw_line(p + Vector2(-5, 5), p + Vector2(5, -5), col, 2.0)
+		"relay":
+			col = Color(0.6, 0.9, 0.6)
+			c.draw_rect(Rect2(p - Vector2(6, 4), Vector2(12, 8)), col)
+			c.draw_rect(Rect2(p + Vector2(-2, 0), Vector2(4, 4)), Color.BLACK)
+		"battlefield":
+			col = Color(0.85, 0.6, 0.6)
+			c.draw_line(p + Vector2(0, -7), p + Vector2(0, 6), col, 2.5)
+			c.draw_line(p + Vector2(-4, -3), p + Vector2(4, -3), col, 2.5)
+			c.draw_arc(p, 8.0, 0.0, TAU, 14, col, 1.5)
+		"mill":
+			col = Color(0.95, 0.95, 0.75)
+			c.draw_line(p + Vector2(-6, -6), p + Vector2(6, 6), col, 2.5)
+			c.draw_line(p + Vector2(-6, 6), p + Vector2(6, -6), col, 2.5)
+			c.draw_circle(p, 2.5, col)
+		"outpost":
+			col = Color(0.45, 0.6, 1.0)
+			c.draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), col)
+			c.draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), Color.BLACK)
+		"fairground":
+			col = Color(1.0, 0.5, 0.8)
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -7), p + Vector2(7, 6), p + Vector2(-7, 6)]), col)
+			c.draw_circle(p + Vector2(0, 2), 2.0, Color.WHITE)
 	var nm: String = s["name"]
 	c.draw_string_outline(font, p + Vector2(9, 4), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0, 0, 0, 0.9))
 	c.draw_string(font, p + Vector2(9, 4), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)

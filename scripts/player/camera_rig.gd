@@ -93,9 +93,24 @@ func set_first_person(on: bool) -> void:
 		pitch = clampf(pitch, -1.3, 0.65)
 
 
+## Regard au stick droit de la manette (même vitesse que la sensibilité souris).
+func _stick_look(delta: float) -> void:
+	if GameState.is_ui_open() or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	var v := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	if v == Vector2.ZERO:
+		return
+	var speed := GameSettings.mouse_sensitivity * 1100.0     # rad/s à pleine inclinaison
+	yaw -= v.x * speed * delta
+	pitch = clampf(pitch - v.y * speed * delta, -1.3, 0.65 if not first_person else 1.45)
+	_idle_look = 0.0
+	_recenter_left = 0.0
+
+
 func _process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		return
+	_stick_look(delta)
 	if first_person:
 		# Yeux du joueur : pas de lissage de position, caméra collée à la tête
 		global_position = target.get_global_transform_interpolated().origin + Vector3(0.0, FP_HEIGHT, 0.0)

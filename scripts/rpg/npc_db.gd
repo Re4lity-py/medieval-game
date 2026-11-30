@@ -40,6 +40,36 @@ static func roster(site_id: String) -> Array:
 			r.append_array(_group("bandit_b", 2, "bandit", "bandit", 4))
 		"ruins_3":
 			r.append_array(_group("bandit_c", 2, "bandit", "bandit", 6))
+		"poi_mine_0":
+			r.append(_npc("miner_brann", "Brann le contremaître", "merchant", "village"))
+			r.append_array(_group("mine_w", 2, "villager", "village", 5))
+		"poi_buildsite_0":
+			r.append(_npc("builder_ulrich", "Maître Ulrich", "elder", "village"))
+			r.append_array(_group("works_w", 3, "villager", "village", 9))
+		"poi_relay_0":
+			r.append(_npc("relay_keeper", "Marguerite la relayeuse", "merchant", "village"))
+			r.append(_npc("relay_traveler", "Aubin le voyageur", "villager", "village"))
+			if WorldState.caravan_present():
+				r.append(_npc("caravan_merchant", "Marchand de la caravane de Veldt", "merchant", "village"))
+		"poi_battlefield_0":
+			r.append(_npc("veteran_hilaire", "Sergent Hilaire", "elder", "village"))
+		"poi_mill_0":
+			r.append(_npc("miller_perrin", "Perrin le meunier", "merchant", "village"))
+			r.append(_npc("miller_apprentice", "Colin l'apprenti", "villager", "village"))
+		"poi_outpost_0":
+			var st := WorldState.raid_state()
+			if st != "lost":
+				r.append(_npc("captain_maude", "Capitaine Maude", "steward", "castle"))
+				r.append_array(_group("outpost_g", 3, "guard", "castle", 3))
+			if st == "active" or st == "lost":
+				for rid in WorldState.raider_ids():
+					if not GameState.dead_npcs.has(rid):
+						r.append(_npc(String(rid), BANDIT_NAMES[int(String(rid).get_slice("_", 2)) % BANDIT_NAMES.size()], "bandit", "bandit"))
+		"poi_fairground_0":
+			if WorldState.fair_present():
+				r.append(_npc("fair_vendor", "Marchand forain", "merchant", "village"))
+				r.append(_npc("fair_jester", "Piquet le bouffon", "villager", "village"))
+				r.append_array(_group("fair_v", 3, "villager", "village", 2))
 		_:
 			# Points d'intérêt : camps de voyageurs (rumeurs) / colporteurs (boutique) et repaires de bandits
 			if site_id.begins_with("poi_camp"):

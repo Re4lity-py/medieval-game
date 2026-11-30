@@ -30,6 +30,13 @@ func status(quest_id: String) -> String:
 	for req in q.get("requires", []):
 		if not completed.has(req):
 			return "locked"
+	# lieu absent de ce monde (certains lieux dépendent de la graine) ou condition d'événement non remplie
+	var site := String(q.get("needs_site", ""))
+	if site != "" and not QuestDB.site_exists(site):
+		return "locked"
+	var need_flag := String(q.get("needs_flag", ""))
+	if need_flag != "" and not bool(GameState.flags.get(need_flag, false)):
+		return "locked"
 	return "available"
 
 

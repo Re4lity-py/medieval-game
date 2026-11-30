@@ -39,6 +39,14 @@ const POI_TYPES: Array[Dictionary] = [
 	{"type": "camp", "count": 3, "radius": 10.0, "names": ["Camp du Voyageur", "Halte des Colporteurs", "Feu de l'Étape"]},
 	{"type": "bandits", "count": 2, "radius": 14.0, "names": ["Repaire des Loups Gris", "Camp des Coupe-Jarrets"]},
 	{"type": "treasure", "count": 3, "radius": 6.0, "names": ["Cache oubliée", "Trésor du Contrebandier", "Coffre sous le chêne"]},
+	# --- Lieux « vivants » : PNJ, quêtes et événements qui font évoluer le monde (voir WorldState / WorldEvents)
+	{"type": "mine", "count": 1, "radius": 16.0, "names": ["Mine de Hautepierre"]},
+	{"type": "buildsite", "count": 1, "radius": 14.0, "names": ["Chantier de Saint-Éloi"]},
+	{"type": "relay", "count": 1, "radius": 16.0, "names": ["Relais du Gué"]},
+	{"type": "battlefield", "count": 1, "radius": 22.0, "names": ["Champ de la Dernière Lance"]},
+	{"type": "mill", "count": 1, "radius": 12.0, "names": ["Moulin de Perrin"]},
+	{"type": "outpost", "count": 1, "radius": 18.0, "names": ["Poste de la Garde du Val"]},
+	{"type": "fairground", "count": 1, "radius": 22.0, "names": ["Champ de Foire"]},
 ]
 
 var seed_value: int = 0
@@ -240,13 +248,14 @@ func _define_pois() -> void:
 
 ## Position candidate selon le type (zone de recherche) ; (INF, INF) si rejetée d'emblée.
 func _poi_candidate(rng: RandomNumberGenerator, typ: String) -> Vector2:
-	if typ == "shrine" and not roads.is_empty():
-		# Chapelle au bord d'une route : un point de la route décalé de ~14 m
+	if (typ == "shrine" or typ == "relay") and not roads.is_empty():
+		# Chapelle / relais au bord d'une route : un point de la route décalé de ~14 m (relais : 30 m)
 		var road: PackedVector2Array = roads[rng.randi() % roads.size()]
 		var k := rng.randi_range(8, road.size() - 9)
 		var a := road[k]
 		var dir := (road[k + 1] - road[k - 1]).normalized()
-		var perp := Vector2(-dir.y, dir.x) * (14.0 if rng.randf() < 0.5 else -14.0)
+		var off := 14.0 if typ == "shrine" else 30.0
+		var perp := Vector2(-dir.y, dir.x) * (off if rng.randf() < 0.5 else -off)
 		return a + perp
 	return Vector2(rng.randf_range(WORLD_MIN + 150.0, WORLD_MAX - 150.0), rng.randf_range(WORLD_MIN + 150.0, WORLD_MAX - 150.0))
 
@@ -276,6 +285,21 @@ func _poi_ok(p: Vector2, typ: String, r: float, taken: Array[Vector2], same_type
 		"treasure":
 			if h < 18.0 or h > 60.0 or fd < 0.35:
 				return false
+		"mine":
+			if h < 38.0 or h > 90.0:
+				return false
+		"buildsite", "mill":
+			if h < 18.0 or h > 50.0 or fd > 0.35:
+				return false
+		"relay":
+			if h < 16.0 or h > 45.0 or fd > 0.5:
+				return false
+		"battlefield", "fairground":
+			if h < 16.0 or h > 42.0 or fd > 0.3:
+				return false
+		"outpost":
+			if h < 20.0 or h > 55.0 or fd > 0.5:
+				return false
 		_:
 			if h < 16.0 or h > 60.0:
 				return false
@@ -298,7 +322,7 @@ func _poi_ok(p: Vector2, typ: String, r: float, taken: Array[Vector2], same_type
 		if p.distance_to(q) < 280.0:       # répartis sur la carte : pas deux du même type côte à côte
 			return false
 	# Pas sur une route (centre + anneau)
-	var ring := r * 1.7 if typ != "shrine" else r
+	var ring := r * 1.7 if (typ != "shrine" and typ != "relay") else r
 	if is_near_road(p.x, p.y):
 		return false
 	for k in 8:
@@ -311,7 +335,20 @@ func _poi_ok(p: Vector2, typ: String, r: float, taken: Array[Vector2], same_type
 		var t: String = sites[i]["type"]
 		if t == "village" or t == "hamlet":
 			nearest_village = minf(nearest_village, p.distance_to(_site_pos[i]))
+	var castle_d := 99999.0
+	for i in _site_pos.size():
+		if String(sites[i]["type"]) == "castle":
+			castle_d = minf(castle_d, p.distance_to(_site_pos[i]))
 	match typ:
+		"mine", "battlefield":
+			if nearest_village < 220.0:
+				return false
+		"buildsite", "mill", "fairground":
+			if nearest_village < 110.0 or nearest_village > 420.0:
+				return false
+		"outpost":
+			if nearest_village < 150.0 or castle_d > 600.0:
+				return false
 		"farm":
 			if nearest_village < 150.0 or nearest_village > 480.0:
 				return false

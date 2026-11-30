@@ -9,6 +9,11 @@ const TRADER_STOCK := {"bread": 8, "apple": 10, "cheese": 6, "healing_potion": 5
 const INITIAL_STOCK := {
 	"merchant_brenna": {"bread": 12, "apple": 12, "cheese": 6, "healing_potion": 4, "arrow": 80,
 		"sword_iron": 1, "bow_hunter": 1, "tunic": 2},
+	"miner_brann": {"pickaxe": 4, "coal": 25, "iron_ore": 12, "healing_potion": 2},
+	"miller_perrin": {"bread": 15, "cheese": 6},
+	"relay_keeper": {"bread": 8, "cheese": 8, "healing_potion": 4, "arrow": 40, "tunic": 1},
+	"caravan_merchant": {"healing_potion": 8, "bow_long": 1, "mail": 2, "plate": 1, "sword_knight": 1, "arrow": 80, "pickaxe": 2},
+	"fair_vendor": {"bread": 12, "cheese": 10, "healing_potion": 5, "tunic": 3},
 	"merchant_otto": {"bread": 10, "cheese": 8, "healing_potion": 6, "arrow": 50, "tunic": 2, "mail": 1, "pickaxe": 2},
 	"merchant_lina": {"apple": 30, "bread": 20, "cheese": 10, "arrow": 40},
 	"smith_gareth": {"sword_iron": 3, "sword_knight": 1, "bow_long": 1, "mail": 2, "plate": 1, "arrow": 120, "pickaxe": 6, "coal": 20, "iron_ingot": 2},
@@ -115,3 +120,4 @@ static func _build() -> void:
 	_def("iron_ingot", "Lingot de fer", "Du fer pur, prêt à être forgé.", ItemData.Type.MATERIAL, 35, {"color": Color(0.6, 0.62, 0.66)})
 	_def("sword_steel", "Épée d'acier", "Lame trempée par un forgeron qui connaît son métier.", W, 200, {"damage": 26.0, "color": Color(0.82, 0.86, 0.92)})
 	_def("sword_gareth", "Lame de Gareth", "Le chef-d'œuvre du forgeron : un acier si pur qu'il chante au vent.", W, 550, {"damage": 36.0, "color": Color(0.95, 0.97, 1.0)})
+	_def("soldier_badge", "Insigne de soldat", "Un insigne rouillé, retrouvé sur le champ de bataille. Un nom y est gravé.", Q, 0, {"color": Color(0.55, 0.45, 0.2)})
