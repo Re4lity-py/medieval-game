@@ -9,6 +9,7 @@ const UNLOAD_DIST := 640.0
 
 var wg: WorldGen
 var loaded: Dictionary = {}       # site_id -> Node3D
+var _sigs: Dictionary = {}        # site_id -> WorldState.signature() au moment de la construction (lieux « vivants »)
 var _timer := 0.0
 var _visited_check := 0.0
 
@@ -37,6 +38,7 @@ func _process(delta: float) -> void:
 			elif d > UNLOAD_DIST * maxf(GameSettings.view_distance, 1.0) and loaded.has(id):
 				loaded[id].queue_free()
 				loaded.erase(id)
+		_refresh_living_sites()
 	_visited_check -= delta
 	if _visited_check <= 0.0:
 		_visited_check = 1.0
@@ -56,7 +58,24 @@ func _check_locations(p2: Vector2) -> void:
 
 
 ## Récompenses d'exploration : paliers de points d'intérêt découverts.
-const POI_MILESTONES := {3: 60, 6: 120, 10: 200, 15: 320, 19: 500}
+const POI_MILESTONES := {3: 60, 6: 120, 10: 200, 15: 320, 19: 500, 26: 800}
+const LIVING_TYPES := ["mine", "buildsite", "relay", "mill", "outpost", "fairground"]
+
+
+## Les lieux « vivants » (caravane, foire, chantier, mine, moulin, poste) sont reconstruits quand l'état du monde
+## qui les concerne change (voir WorldState.signature). Jamais pendant un dialogue / un menu.
+func _refresh_living_sites() -> void:
+	if GameState.is_ui_open():
+		return
+	for id in loaded.keys():
+		var site: Dictionary = wg.site_by_id.get(id, {})
+		var typ := String(site.get("type", ""))
+		if not (typ in LIVING_TYPES) or not is_site_ready(id):
+			continue
+		if _sigs.get(id, "") != WorldState.signature(typ):
+			loaded[id].queue_free()
+			loaded.erase(id)
+			_load_site(site)
 
 
 func _poi_discovered() -> void:
@@ -91,6 +110,7 @@ func _load_site(site: Dictionary) -> void:
 	root.set_meta("ready", false)
 	add_child(root)
 	loaded[id] = root
+	_sigs[id] = WorldState.signature(String(site["type"]))
 	_build_site(site, root)
 
 
@@ -107,6 +127,9 @@ func _build_site(site: Dictionary, root: Node3D) -> void:
 			await _build_ruins(site, root, rng, info)
 		"shrine", "stones", "camp", "farm", "lookout", "treasure", "bandits":
 			PoiBuilder.build(site, root, rng, info, wg)
+			await get_tree().process_frame
+		"mine", "buildsite", "relay", "battlefield", "mill", "outpost", "fairground":
+			LandmarkBuilder.build(site, root, rng, info, wg)
 			await get_tree().process_frame
 	if not is_instance_valid(root):
 		return

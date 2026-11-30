@@ -6,6 +6,9 @@ extends Node3D
 ##   telescope : observer -> révèle les points d'intérêt alentour sur la carte
 ##   signpost  : panneau -> distances et directions des lieux proches
 ##   rest      : se reposer au coin du feu (1 fois par jour)
+##   chapel    : prier dans la chapelle de Saint-Éloi (comme un sanctuaire ; 1re prière : +15 vie max)
+##   relic     : ramasser un insigne de soldat (champ de la Dernière Lance)
+##   fair_board: panneau du champ de foire (prochaine foire)
 ## Les autoloads sont lus dynamiquement : ce script est compilé très tôt (avant leur enregistrement).
 
 const LORE := [
@@ -62,7 +65,22 @@ func interact(player: Node) -> void:
 	var clock := _auto("WorldClock")
 	var day: int = clock.day if clock != null else 1
 	match kind:
-		"shrine":
+		"relic":
+			var rk := "picked_" + poi_id
+			if bool(gs.flags.get(rk, false)):
+				queue_free()
+				return
+			gs.flags[rk] = true
+			var inv2 := _auto("Inventory")
+			if inv2 != null:
+				inv2.add("soldier_badge", 1)
+			_sound("pickup")
+			_say("Vous ramassez un insigne de soldat rouillé.", 3.5)
+			queue_free()
+		"fair_board":
+			var ev := _auto("WorldEvents")
+			_say(ev.fair_board_text() if ev != null else "Le panneau est illisible.", 6.0)
+		"shrine", "chapel":
 			var key := "poi_%s_day" % poi_id
 			if int(gs.flags.get(key, 0)) == day:
 				_say("Le sanctuaire reste silencieux aujourd'hui. Revenez demain.")
@@ -73,6 +91,12 @@ func interact(player: Node) -> void:
 			player.add_regen(1.5, 60.0)
 			_sound("pickup")
 			_say("Vous priez. Une lumière douce vous enveloppe : vous êtes soigné et bénit (régénération 1 min).", 5.0)
+			if kind == "chapel" and not bool(gs.flags.get("chapel_blessed", false)):
+				gs.flags["chapel_blessed"] = true
+				gs.flags["bonus_hp"] = int(gs.flags.get("bonus_hp", 0)) + 15
+				if player.has_method("apply_hp_bonus"):
+					player.apply_hp_bonus(true)
+				_say("La chapelle de Saint-Éloi vous bénit durablement : +15 vie max.", 6.0)
 		"menhir":
 			var line: String = LORE[absi(poi_id.hash()) % LORE.size()]
 			var key2 := "poi_%s_touched" % poi_id

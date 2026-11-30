@@ -31,6 +31,11 @@ static func defs_for_site(site: Dictionary) -> Array:
 			kinds = ["iron"]
 		"farm":
 			kinds = ["coal"]
+		"mine":
+			# la mine de Hautepierre : 2 veines accessibles, 3 de plus une fois la galerie rouverte
+			kinds = ["iron", "iron", "coal"]
+			if bool(GameState.flags.get("mine_reopened", false)):
+				kinds.append_array(["iron", "iron", "coal"])
 	var out: Array = []
 	for i in kinds.size():
 		out.append({"vid": "%s_%d" % [sid, i], "kind": String(kinds[i])})

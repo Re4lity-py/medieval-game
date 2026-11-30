@@ -3,7 +3,7 @@ extends RefCounted
 ## Dialogues. Chaque noeud : {"speaker": String, "text": String, "choices": [ {"text", "action"?, "next"?} ]}
 ## Les dialogues sont construits à la demande selon l'état des quêtes, les choix faits, l'heure et la météo.
 ## Actions de choix (plusieurs possibles, séparées par « | ») :
-##   "start_quest:<id>", "turn_in", "shop", "forge", "heal", "rest", "set_flag:<flag>", "give_gold:<n>", "give_item:<id>:<n>",
+##   "start_quest:<id>", "turn_in", "shop", "forge", "works_pay", "gamble", "raid_reward", "heal", "rest", "set_flag:<flag>", "give_gold:<n>", "give_item:<id>:<n>",
 ##   "reveal_poi:<id>" (jetons : @ledger, @chief, @treasures, @shrines), "close".
 ## Les PNJ qui donnent / reçoivent des quêtes sont décrits dans GIVERS (voir _quest_dialogue).
 
@@ -84,6 +84,30 @@ const GIVERS := {
 			"waiting": "Tu les as retrouvés, mes sacs ?", "turnin": "Voici vos trois sacs de grain.",
 			"done": "Tu nous sauves l'hiver ! Prends ça, et reviens quand tu veux."},
 	],
+	"miner_brann": [
+		{"quest": "mine_reopen",
+			"offer": "Un éboulement a fermé la grande galerie, et mes étais sont tous brisés. Il me faut six morceaux de minerai pour payer du bois et des bras. Les veines de l'entrée sont à portée de pioche : sers-toi, mais ramène-m'en six.",
+			"accept": "Six minerais, d'accord.", "reply": "Les veines sont au pied de la colline, tout autour de l'entrée. Frappe fort ! Si la galerie rouvre, la forge de Gareth n'aura plus jamais faim.",
+			"remind": "Six minerais de fer, pioche en main. Les veines sont autour de l'entrée.",
+			"waiting": "Alors, ce minerai ?", "turnin": "Voici six minerais de fer.",
+			"done": "Parfait ! Les étais seront posés dès demain. Hautepierre rouvre : tu verras la forge de Gareth se remplir, jour après jour. Voici ta part."},
+	],
+	"miller_perrin": [
+		{"quest": "mill_repair",
+			"offer": "Voyageur, regarde mes ailes : immobiles. Les engrenages se sont brisés pendant la dernière tempête, et sans moulin il n'y a plus de farine, donc plus de pain dans la vallée. Il me faut trois lingots de fer pour les refaire. Gareth, au château, sait les fondre.",
+			"accept": "Je vous rapporte trois lingots.", "reply": "Merci ! Gareth t'en vendra peut-être, sinon fonds-les toi-même avec du minerai et du charbon.",
+			"remind": "Trois lingots de fer pour les engrenages. Gareth connaît le métier.",
+			"waiting": "Les lingots ? Dis-moi que tu les as !", "turnin": "Voici trois lingots de fer.",
+			"done": "(Il court à la meule.) ... Écoute ! Elle tourne ! Les boulangers de la vallée auront du pain frais chaque jour. Voici de quoi te remercier."},
+	],
+	"veteran_hilaire": [
+		{"quest": "relics",
+			"offer": "Voilà dix ans que je garde ce champ. Ma compagnie y est tombée, et leurs insignes sont encore dans l'herbe : on ne peut pas enterrer des hommes sans leur nom. Si tu en retrouves cinq, je pourrai enfin leur rendre un peu de paix.",
+			"accept": "Je les chercherai.", "reply": "Ils brillent d'un éclat rouillé, au pied des lances brisées et des tertres. Respecte le lieu, voyageur.",
+			"remind": "Cinq insignes, dans l'herbe, autour des tertres et des lances brisées.",
+			"waiting": "Tu as trouvé leurs noms ?", "turnin": "Voici cinq insignes de soldats.",
+			"done": "(Il les serre contre lui.) Gauthier... Perrin... Les voilà, tous. Merci. Cette nuit, pour la première fois, je dormirai. Prends ceci, c'est tout ce que j'ai."},
+	],
 	"smith_gareth": [
 		{"quest": "iron_ore",
 			"offer": "Mon stock de fer est à sec. Les vieux murs des ruines sont pleins de veines de minerai, mais les bandits m'empêchent d'y aller. Rapporte-moi quatre morceaux et je ferai de toi mon meilleur client : plus jamais de prix plein pour toi.",
@@ -137,6 +161,9 @@ static func get_dialogue(npc: Node) -> Dictionary:
 	var nm: String = npc.display_name
 	if npc_id.begins_with("trav_"):
 		return _traveler(nm, npc)
+	var landmark := LandmarkDialogue.dialogue(npc, nm)
+	if not landmark.is_empty():
+		return landmark
 	match npc_id:
 		"elder_aldric":
 			return _quest_dialogue(npc, nm, _elder_greeting(), [_c("Rien, bonne journée.")])
@@ -212,6 +239,8 @@ static func _run_one(action: String, npc: Node) -> void:
 			EventBus.shop_requested.emit(npc)
 		"forge":
 			EventBus.forge_requested.emit(npc)
+		"works_pay", "gamble", "raid_reward":
+			LandmarkDialogue.run(parts[0])
 		"heal":
 			var player: PlayerController = GameState.player as PlayerController
 			if player == null:

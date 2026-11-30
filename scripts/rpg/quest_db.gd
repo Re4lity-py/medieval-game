@@ -48,6 +48,10 @@ static func all_ids() -> Array:
 
 # ------------------------------------------------------------------ lieux de l'intrigue (selon le monde généré)
 
+static func site_exists(id: String) -> bool:
+	return _site_exists(id)
+
+
 static func _site_exists(id: String) -> bool:
 	var wg = GameState.worldgen
 	return wg != null and wg.site_by_id.has(id)
@@ -278,6 +282,37 @@ static func _build() -> void:
 			{"type": "talk", "target": "smith_gareth", "text": "Remettre les lingots à Gareth"},
 		],
 		"rewards": {"gold": 250, "items": {"sword_gareth": 1}, "take_items": {"iron_ingot": 5}, "flag": "gareth_master"},
+	}
+	_quests["mine_reopen"] = {
+		"title": "Rouvrir la mine de Hautepierre",
+		"needs_site": "poi_mine_0",
+		"summary": "Un éboulement a fermé la galerie principale de la mine de Hautepierre. Brann, le contremaître, a besoin de minerai pour payer les étais et rouvrir. En échange : du fer pour la forge du royaume.",
+		"objectives": [
+			{"type": "collect", "target": "iron_ore", "count": 6, "text": "Piocher 6 minerais de fer (veines à l'entrée de la mine)"},
+			{"type": "talk", "target": "miner_brann", "text": "Remettre le minerai à Brann"},
+		],
+		"rewards": {"gold": 150, "take_items": {"iron_ore": 6}, "flag": "mine_reopened"},
+	}
+	_quests["mill_repair"] = {
+		"title": "Les ailes du moulin",
+		"needs_site": "poi_mill_0",
+		"requires": ["iron_ore"],
+		"summary": "Les engrenages du moulin de Perrin sont brisés : plus de farine, donc plus de pain. Il faut trois lingots de fer pour les refaire. La forge de Gareth sait en fondre.",
+		"objectives": [
+			{"type": "collect", "target": "iron_ingot", "count": 3, "text": "Rapporter 3 lingots de fer (forge de Gareth)"},
+			{"type": "talk", "target": "miller_perrin", "text": "Remettre les lingots à Perrin"},
+		],
+		"rewards": {"gold": 120, "take_items": {"iron_ingot": 3}, "flag": "mill_fixed"},
+	}
+	_quests["relics"] = {
+		"title": "La mémoire des tombés",
+		"needs_site": "poi_battlefield_0",
+		"summary": "Le sergent Hilaire veille seul sur le champ où sa compagnie est tombée. Il voudrait donner une sépulture aux insignes des soldats, restés dans l'herbe depuis la bataille.",
+		"objectives": [
+			{"type": "collect", "target": "soldier_badge", "count": 5, "text": "Retrouver 5 insignes de soldats sur le champ de bataille"},
+			{"type": "talk", "target": "veteran_hilaire", "text": "Rapporter les insignes au sergent Hilaire"},
+		],
+		"rewards": {"gold": 160, "max_hp": 10, "take_items": {"soldier_badge": 5}, "flag": "relics_buried"},
 	}
 	var treasure_objs: Array = []
 	for tid in pois_of("poi_treasure_"):

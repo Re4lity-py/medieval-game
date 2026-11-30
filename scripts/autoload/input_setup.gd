@@ -226,7 +226,7 @@ func save_bindings() -> void:
 
 func load_bindings() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(PATH) != OK:
+	if cfg.load(PATH) != OK or not cfg.has_section("overrides"):
 		return
 	for k in cfg.get_section_keys("overrides"):
 		var parts := String(k).split(":")
