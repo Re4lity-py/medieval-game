@@ -15,10 +15,10 @@ const INITIAL_STOCK := {
 	"caravan_merchant": {"healing_potion": 8, "bow_long": 1, "mail": 2, "plate": 1, "sword_knight": 1, "arrow": 80, "pickaxe": 2},
 	"fair_vendor": {"bread": 12, "cheese": 10, "healing_potion": 5, "tunic": 3},
 	"merchant_otto": {"bread": 10, "cheese": 8, "healing_potion": 6, "arrow": 50, "tunic": 2, "mail": 1, "pickaxe": 2},
-	"merchant_lina": {"apple": 30, "bread": 20, "cheese": 10, "arrow": 40},
+	"merchant_lina": {"apple": 30, "bread": 20, "cheese": 10, "arrow": 40, "fishing_rod": 2},
 	"smith_gareth": {"sword_iron": 3, "sword_knight": 1, "bow_long": 1, "mail": 2, "plate": 1, "arrow": 120, "pickaxe": 6, "coal": 20, "iron_ingot": 2},
-	"innkeeper_tom": {"bread": 15, "cheese": 8, "apple": 10},
-	"hunter_wulf": {"bow_hunter": 2, "bow_long": 1, "arrow": 200, "apple": 8},
+	"innkeeper_tom": {"bread": 15, "cheese": 8, "apple": 10, "fishing_rod": 3},
+	"hunter_wulf": {"bow_hunter": 2, "bow_long": 1, "arrow": 200, "apple": 8, "fishing_rod": 2},
 }
 
 # Modificateur de prix par lieu (économie simple : le château est plus cher, les hameaux moins)
@@ -65,6 +65,13 @@ static func get_stock(merchant_id: String) -> Dictionary:
 			base = TRADER_STOCK        # colporteurs des camps : marchandises de voyage
 		all_stock[merchant_id] = base.duplicate()
 		GameState.flags["stock"] = all_stock
+	# Migration : les sauvegardes d'avant la pêche reçoivent leurs cannes une seule fois.
+	var rods: int = int(INITIAL_STOCK.get(merchant_id, {}).get("fishing_rod", 0))
+	var mig := "stock_rod_" + merchant_id
+	if rods > 0 and not bool(GameState.flags.get(mig, false)):
+		GameState.flags[mig] = true
+		if not all_stock[merchant_id].has("fishing_rod"):
+			all_stock[merchant_id]["fishing_rod"] = rods
 	return all_stock[merchant_id]
 
 
@@ -121,3 +128,9 @@ static func _build() -> void:
 	_def("sword_steel", "Épée d'acier", "Lame trempée par un forgeron qui connaît son métier.", W, 200, {"damage": 26.0, "color": Color(0.82, 0.86, 0.92)})
 	_def("sword_gareth", "Lame de Gareth", "Le chef-d'œuvre du forgeron : un acier si pur qu'il chante au vent.", W, 550, {"damage": 36.0, "color": Color(0.95, 0.97, 1.0)})
 	_def("soldier_badge", "Insigne de soldat", "Un insigne rouillé, retrouvé sur le champ de bataille. Un nom y est gravé.", Q, 0, {"color": Color(0.55, 0.45, 0.2)})
+	# --- Pêche ---
+	_def("fishing_rod", "Canne à pêche", "Une longue branche de noisetier, du fil et un hameçon. Permet de pêcher aux coins de pêche de la rivière (touche E).", ItemData.Type.TOOL, 30, {"color": Color(0.5, 0.38, 0.2)})
+	_def("trout", "Truite", "Fine et argentée. Rend 12 points de vie.", C, 7, {"heal": 12.0, "color": Color(0.65, 0.75, 0.8)})
+	_def("carp", "Carpe", "Lourde et paresseuse. Rend 16 points de vie.", C, 9, {"heal": 16.0, "color": Color(0.7, 0.6, 0.3)})
+	_def("pike", "Brochet", "Un prédateur de la rivière, aux dents redoutables. Rend 25 points de vie.", C, 16, {"heal": 25.0, "color": Color(0.4, 0.55, 0.35)})
+	_def("golden_carp", "Carpe dorée", "Ses écailles brillent comme des pièces. Les conteurs d'Aldermere jurent qu'elle porte chance... et qu'un collectionneur la paierait cher.", X, 150, {"color": Color(1.0, 0.8, 0.2)})

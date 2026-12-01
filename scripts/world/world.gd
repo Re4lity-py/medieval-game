@@ -12,6 +12,7 @@ var sites: SiteManager
 var player: PlayerController
 var rig: CameraRig
 var horse: Horse
+var fishing: FishingManager
 
 
 ## progress : Callable(text, fraction). Retourne true si tout s'est bien passé.
@@ -76,6 +77,9 @@ func build(progress: Callable) -> bool:
 	sites.wg = wg
 	add_child(sites)
 	sites.ensure_loaded("aldermere")
+	fishing = FishingManager.new()
+	fishing.wg = wg
+	add_child(fishing)
 
 	# Attente : végétation proche, village de départ, collision du terrain
 	var frames := 0

@@ -169,3 +169,12 @@ Sept lieux d'intérêt à part (générés, positions déterministes selon la gr
 - **Champ de Foire** : foire de 2 jours tous les 8 jours (jours 5-6, 13-14...), avec étals, bouffon et roue de la fortune.
 
 Les annonces s'affichent en « Nouvelles du royaume ». Tout l'état est dans `GameState.flags` (sauvegardé).
+
+## Pêche (ajout)
+
+- **Coins de pêche** : ~24 pontons déterministes le long de la rivière (`scripts/world/fishing_manager.gd`, streaming autour du joueur ; hors gués et hors villages). `[E]` lance la ligne, attends que le flotteur plonge (« Ça mord ! »), puis `[E]` à nouveau dans la seconde qui suit pour ferrer. Trop tôt = ligne ramenée, trop tard = poisson échappé ; s'éloigner de plus de 7 m ramène aussi la ligne.
+- **Canne à pêche** (`fishing_rod`, 30 or) : en vente chez Tom, Wulf et Lina. Les anciennes sauvegardes la reçoivent une fois en stock (migration dans `ItemDB.get_stock`).
+- **Poissons** : truite, carpe, brochet (consommables qui soignent) et **carpe dorée** (très rare, 150 or). L'aube/le crépuscule et la pluie raccourcissent l'attente ; la truite mord plus à l'aube, le brochet et la carpe dorée plus à la tombée de la nuit (`FishingSpot.roll_fish`).
+- **Quête annexe** « La truite du banquet » (Tom, Aldermere) : 3 truites -> 70 or, 2 fromages, 1 potion.
+- **Carnet** : `GameState.flags["fish_caught"]` / `["fish_record"]` (sauvegardés) ; paliers à 10, 25 et 50 prises (récompense en or, `FishingSpot.MILESTONES`).
+- Test : ces scripts ont été chargés et exécutés en headless sous Godot 4.7.1 (cycle de pêche, quête, stock, placement). Le rendu (ponton, flotteur, fil) n'a pas été vu à l'écran.
