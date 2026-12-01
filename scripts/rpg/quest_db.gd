@@ -223,6 +223,15 @@ static func _build() -> void:
 		],
 		"rewards": {"gold": 60, "items": {"cheese": 3}, "take_items": {"ale_barrel": 1}, "flag": "tom_friend"},
 	}
+	_quests["trout_feast"] = {
+		"title": "La truite du banquet",
+		"summary": "Tom prépare un banquet pour la foire et il lui manque du poisson frais. Les truites mordent surtout à l'aube, près des coins de pêche le long de la rivière. (Une canne s'achète chez Tom.)",
+		"objectives": [
+			{"type": "collect", "target": "trout", "count": 3, "text": "Pêcher trois truites dans la rivière"},
+			{"type": "talk", "target": "innkeeper_tom", "text": "Rapporter les truites à Tom"},
+		],
+		"rewards": {"gold": 70, "items": {"cheese": 2, "healing_potion": 1}, "take_items": {"trout": 3}},
+	}
 	_quests["parcel"] = {
 		"title": "Un colis pour Lina",
 		"summary": "Brenna, la marchande d'Aldermere, doit faire parvenir un colis à Lina, la fermière de Stonefield, au sud-ouest.",

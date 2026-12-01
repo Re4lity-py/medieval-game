@@ -64,6 +64,12 @@ const GIVERS := {
 			"remind": "Mon tonneau doit se trouver près des ruines de l'est. Fais attention aux brigands.",
 			"waiting": "Alors, ce tonneau ?", "turnin": "Voici ton tonneau de bière.",
 			"done": "Par tous les saints ! Tu es un as ! Désormais ta chambre est offerte, et prends de quoi te régaler."},
+		{"quest": "trout_feast",
+			"offer": "Dis-moi, voyageur, tu sais tenir une canne ? J'ai un banquet à préparer et plus une écaille en cuisine. Trois belles truites de la rivière, et je te les paie bien. Elles mordent surtout à l'aube. J'ai des cannes à vendre, si tu n'en as pas.",
+			"accept": "Va pour trois truites.", "reply": "Cherche les pontons le long de la rivière. Lance, patiente, et ferre dès que le flotteur plonge !",
+			"remind": "Trois truites, ami. Les pontons de pêche sont le long de la rivière, et il y a des cannes dans mes provisions.",
+			"waiting": "Alors, ça a mordu ?", "turnin": "Voici tes trois truites.",
+			"done": "Magnifiques ! Le banquet sera mémorable. Voici de quoi te remercier."},
 	],
 	"merchant_brenna": [
 		{"quest": "parcel",
