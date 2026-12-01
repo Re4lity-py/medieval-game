@@ -178,3 +178,11 @@ Les annonces s'affichent en « Nouvelles du royaume ». Tout l'état est dans `G
 - **Quête annexe** « La truite du banquet » (Tom, Aldermere) : 3 truites -> 70 or, 2 fromages, 1 potion.
 - **Carnet** : `GameState.flags["fish_caught"]` / `["fish_record"]` (sauvegardés) ; paliers à 10, 25 et 50 prises (récompense en or, `FishingSpot.MILESTONES`).
 - Test : ces scripts ont été chargés et exécutés en headless sous Godot 4.7.1 (cycle de pêche, quête, stock, placement). Le rendu (ponton, flotteur, fil) n'a pas été vu à l'écran.
+
+## Discord Rich Presence (ajout)
+
+- Pendant la partie, le profil Discord du joueur affiche « Joue à Open World Médiéval », avec le lieu (`À Aldermere`...), le mode (`Partie solo` / `En ligne : N joueurs`) et le temps écoulé. Mise à jour toutes les 15 s au plus.
+- Autoload `DiscordPresence` (`scripts/autoload/discord_presence.gd`) + addon pur GDScript `addons/discord_rich_presence` (MIT, [SlayHorizon](https://github.com/SlayHorizon/discord-rich-presence-godot), aucune DLL).
+- **Configuration** : créer une application sur <https://discord.com/developers/applications> (son nom est celui affiché par Discord), copier son *Application ID* dans `APP_ID` (ou dans la variable d'environnement `DISCORD_APP_ID`). Sans ID, la fonction est inactive. Image facultative : art asset `logo` (Rich Presence > Art Assets).
+- Fonctionne avec l'app Discord de bureau lancée (Windows, macOS, Linux via `nc`) ; sans Discord ou sur Web / mobile / headless, ne fait rien.
+- Test : non lancé dans Godot (pas d'éditeur disponible ici), à vérifier en jeu.
