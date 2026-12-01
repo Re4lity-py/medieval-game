@@ -9,7 +9,7 @@ extends Node
 ## - Si Discord n'est pas lancé, rien ne se passe (l'addon réessaie tout seul). Inactif sur Web / mobile / headless.
 ## - Les images (Rich Presence > Art Assets sur le portail) : clé « logo » pour la grande image, facultatif.
 
-const APP_ID := ""                  # Application ID Discord (pas un secret)
+const APP_ID := "1577358071716511764"                  # Application ID Discord (pas un secret)
 const LARGE_IMAGE := "logo"         # clé de l'art asset ; ignorée par Discord si elle n'existe pas
 const UPDATE_EVERY := 15.0          # Discord limite les mises à jour de présence : pas plus d'une toutes les 15 s
 const LOCATION_TTL := 4.0           # secondes sans signal « lieu » avant de repasser en « en pleine nature »
