@@ -256,6 +256,17 @@ func _draw_poi(c: Control, s: Dictionary, p: Vector2) -> void:
 			col = Color(0.45, 0.6, 1.0)
 			c.draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), col)
 			c.draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), Color.BLACK)
+		"ancient":
+			col = Color(0.7, 0.8, 0.75)
+			c.draw_rect(Rect2(p + Vector2(-6, 4), Vector2(12, 2.5)), col)
+			c.draw_rect(Rect2(p + Vector2(-5, -5), Vector2(2.5, 9)), col)
+			c.draw_rect(Rect2(p + Vector2(-0.5, -5), Vector2(2.5, 9)), col)
+			c.draw_rect(Rect2(p + Vector2(4, -5), Vector2(2.5, 9)), col)
+		"dungeon":
+			col = Color(0.8, 0.3, 0.55)
+			c.draw_rect(Rect2(p - Vector2(6, 6), Vector2(12, 12)), col)
+			c.draw_rect(Rect2(p + Vector2(-2, 0), Vector2(4, 6)), Color.BLACK)
+			c.draw_rect(Rect2(p - Vector2(6, 6), Vector2(12, 12)), Color.BLACK, false, 1.5)
 		"fairground":
 			col = Color(1.0, 0.5, 0.8)
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -7), p + Vector2(7, 6), p + Vector2(-7, 6)]), col)

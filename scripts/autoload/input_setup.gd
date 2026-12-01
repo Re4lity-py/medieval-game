@@ -27,6 +27,7 @@ const DEFS := [
 	{"a": "slow", "label": "Marcher lentement", "rebind": true, "kb": [["key", KEY_CTRL]], "pad": [["btn", JOY_BUTTON_B]]},
 	{"a": "interact", "label": "Interagir", "rebind": true, "kb": [["key", KEY_E]], "pad": [["btn", JOY_BUTTON_X]]},
 	{"a": "call_horse", "label": "Siffler le cheval", "rebind": true, "kb": [["key", KEY_H]], "pad": [["btn", JOY_BUTTON_DPAD_RIGHT]]},
+	{"a": "horse_menu", "label": "Menu du cheval (améliorations)", "rebind": true, "kb": [["key", KEY_K]], "pad": [["btn", JOY_BUTTON_LEFT_SHOULDER]]},
 	{"a": "attack", "label": "Attaquer / tirer", "rebind": true, "kb": [["mouse", MOUSE_BUTTON_LEFT]], "pad": [["axis", JOY_AXIS_TRIGGER_RIGHT, 1.0]]},
 	{"a": "aim", "label": "Viser (arc)", "rebind": true, "kb": [["mouse", MOUSE_BUTTON_RIGHT]], "pad": [["axis", JOY_AXIS_TRIGGER_LEFT, 1.0]]},
 	{"a": "weapon_melee", "label": "Arme : épée", "rebind": true, "kb": [["key", KEY_1]], "pad": [["btn", JOY_BUTTON_DPAD_LEFT]]},

@@ -100,6 +100,10 @@ func _ready() -> void:
 		health.max_health = 260.0
 		health.current = 260.0
 		_dmg_mult = 1.7
+	elif npc_id.begins_with("boss_"):
+		health.max_health = 200.0       # chef d'un donjon
+		health.current = 200.0
+		_dmg_mult = 1.4
 	if hostile:
 		NetManager.register_npc(self)
 		if NetManager.is_client():
@@ -186,7 +190,7 @@ func _build_visual() -> void:
 ## Apparence KayKit selon le rôle (et un tirage stable par identifiant pour varier les villageois).
 func _look() -> Dictionary:
 	var h := absi(npc_id.hash())
-	if npc_id == "raven_chief":
+	if npc_id == "raven_chief" or npc_id.begins_with("boss_"):
 		return {"kind": "Barbarian", "right": "2H_Axe", "left": "", "head": true, "cape": false, "height": 2.05}
 	var height := 1.62 + float(h % 24) / 100.0          # 1,62 à 1,85 m
 	var shields := ["Badge_Shield", "Spike_Shield", "Rectangle_Shield", "Round_Shield"]

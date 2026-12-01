@@ -147,7 +147,7 @@ func objective_sites(quest_id: String) -> Array:
 				out.append(QuestDB.chief_camp())
 			elif obj.target == "bandit" and wg != null:
 				for s in wg.sites:
-					if String(s["type"]) in ["ruins", "bandits"]:
+					if String(s["type"]) in ["ruins", "bandits", "dungeon", "ancient"]:
 						out.append(String(s["id"]))
 	return out
 

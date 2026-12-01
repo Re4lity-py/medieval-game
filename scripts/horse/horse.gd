@@ -121,11 +121,11 @@ func _physics_process(delta: float) -> void:
 	if want_gallop and not exhausted and wish.length_squared() > 0.01:
 		galloping = true
 	if galloping:
-		stamina = maxf(0.0, stamina - 14.0 * delta)
+		stamina = maxf(0.0, stamina - 14.0 * delta * HorseUpgrades.drain_mult())
 		if stamina <= 0.0:
 			exhausted = true
 	else:
-		stamina = minf(100.0, stamina + (10.0 if speed < 1.0 else 5.0) * delta)
+		stamina = minf(100.0, stamina + (10.0 if speed < 1.0 else 5.0) * delta * HorseUpgrades.regen_mult())
 		if exhausted and stamina > 30.0:
 			exhausted = false
 
@@ -140,7 +140,7 @@ func _physics_process(delta: float) -> void:
 			gait = Gait.CANTER
 		else:
 			gait = Gait.TROT
-		target_speed = GAIT_SPEED[gait]
+		target_speed = GAIT_SPEED[gait] * HorseUpgrades.speed_mult()
 		# Ralentit si on demande un virage serré
 		var desired_heading := atan2(-wish.x, -wish.z)
 		var diff := absf(angle_difference(_heading, desired_heading))
@@ -169,7 +169,7 @@ func _physics_process(delta: float) -> void:
 
 	# Saut
 	if is_on_floor():
-		velocity.y = JUMP_BASE + speed * 0.16 if (want_jump and speed > 1.5) else 0.0
+		velocity.y = (JUMP_BASE + speed * 0.16) * HorseUpgrades.jump_mult() if (want_jump and speed > 1.5) else 0.0
 	else:
 		velocity.y -= GRAVITY * delta
 

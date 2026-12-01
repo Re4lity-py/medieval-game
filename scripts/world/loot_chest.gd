@@ -10,7 +10,7 @@ const BASE_H := 0.46
 const LID_H := 0.16
 
 var chest_id := ""
-var tier := 0            # 0 = coffre de maison, 1 = coffre de valeur
+var tier := 0            # 0 = coffre de maison, 1 = coffre de valeur, 2 = trésor de donjon
 var _opened := false
 var _lid: Node3D
 var _tween: Tween
@@ -129,7 +129,7 @@ func _give_loot() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(chest_id) + 17
 	var lines: PackedStringArray = []
-	var gold := rng.randi_range(4, 30) if tier == 0 else rng.randi_range(40, 140)
+	var gold := rng.randi_range(4, 30) if tier == 0 else (rng.randi_range(40, 140) if tier == 1 else rng.randi_range(140, 320))
 	var inv := _auto("Inventory")
 	var bus := _auto("EventBus")
 	if inv == null:
@@ -149,13 +149,27 @@ func _give_loot() -> void:
 			drops.append(["tunic", 1])
 		elif rare_roll < 0.16:
 			drops.append(["sword_iron", 1])
-	else:
+	elif tier == 1:
 		if rare_roll < 0.25:
 			drops.append(["mail", 1])
 		elif rare_roll < 0.5:
 			drops.append(["sword_knight", 1])
 		elif rare_roll < 0.65:
 			drops.append(["bow_long", 1])
+	else:
+		if rare_roll < 0.3:
+			drops.append(["plate", 1])
+		elif rare_roll < 0.6:
+			drops.append(["sword_steel", 1])
+		elif rare_roll < 0.8:
+			drops.append(["bow_long", 1])
+		else:
+			drops.append(["mail", 1])
+	# Éclats de relique (amélioration du cheval) : les pillards des ruines et des donjons les gardent
+	if tier == 1 and rng.randf() < 0.35:
+		drops.append(["relic_shard", 1])
+	elif tier >= 2:
+		drops.append(["relic_shard", rng.randi_range(2, 3)])
 	for d in drops:
 		var item_id: String = d[0]
 		var n: int = d[1]

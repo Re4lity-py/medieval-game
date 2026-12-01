@@ -128,6 +128,8 @@ static func _build() -> void:
 	_def("sword_steel", "Épée d'acier", "Lame trempée par un forgeron qui connaît son métier.", W, 200, {"damage": 26.0, "color": Color(0.82, 0.86, 0.92)})
 	_def("sword_gareth", "Lame de Gareth", "Le chef-d'œuvre du forgeron : un acier si pur qu'il chante au vent.", W, 550, {"damage": 36.0, "color": Color(0.95, 0.97, 1.0)})
 	_def("soldier_badge", "Insigne de soldat", "Un insigne rouillé, retrouvé sur le champ de bataille. Un nom y est gravé.", Q, 0, {"color": Color(0.55, 0.45, 0.2)})
+	# --- Reliques (butin des ruines et des donjons ; sert à améliorer le cheval) ---
+	_def("relic_shard", "Éclat de relique", "Un fragment de pierre gravé d'un symbole ancien, tiède au toucher. Les palefreniers l'achètent à prix d'or.", X, 40, {"color": Color(0.35, 0.85, 1.0)})
 	# --- Pêche ---
 	_def("fishing_rod", "Canne à pêche", "Une longue branche de noisetier, du fil et un hameçon. Permet de pêcher aux coins de pêche de la rivière (touche E).", ItemData.Type.TOOL, 30, {"color": Color(0.5, 0.38, 0.2)})
 	_def("trout", "Truite", "Fine et argentée. Rend 12 points de vie.", C, 7, {"heal": 12.0, "color": Color(0.65, 0.75, 0.8)})
