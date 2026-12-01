@@ -58,7 +58,7 @@ func _check_locations(p2: Vector2) -> void:
 
 
 ## Récompenses d'exploration : paliers de points d'intérêt découverts.
-const POI_MILESTONES := {3: 60, 6: 120, 10: 200, 15: 320, 19: 500, 26: 800}
+const POI_MILESTONES := {3: 60, 6: 120, 10: 200, 15: 320, 19: 500, 26: 800, 31: 1200}
 const LIVING_TYPES := ["mine", "buildsite", "relay", "mill", "outpost", "fairground"]
 
 
@@ -127,6 +127,9 @@ func _build_site(site: Dictionary, root: Node3D) -> void:
 			await _build_ruins(site, root, rng, info)
 		"shrine", "stones", "camp", "farm", "lookout", "treasure", "bandits":
 			PoiBuilder.build(site, root, rng, info, wg)
+			await get_tree().process_frame
+		"ancient", "dungeon":
+			DungeonBuilder.build(site, root, rng, info, wg)
 			await get_tree().process_frame
 		"mine", "buildsite", "relay", "battlefield", "mill", "outpost", "fairground":
 			LandmarkBuilder.build(site, root, rng, info, wg)

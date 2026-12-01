@@ -14,6 +14,7 @@ var map: MapPanel                 # page « Carte » du menu
 var dialogue: DialoguePanel
 var shop: ShopPanel
 var forge: ForgePanel
+var horse_panel: HorsePanel
 var controls: ControlsPanel
 var pause: PauseMenu
 var invite_panel: InvitePanel
@@ -37,12 +38,13 @@ func _ready() -> void:
 	dialogue = DialoguePanel.new()
 	shop = ShopPanel.new()
 	forge = ForgePanel.new()
+	horse_panel = HorsePanel.new()
 	controls = ControlsPanel.new()
 	pause = PauseMenu.new()
 	invite_panel = InvitePanel.new()
 	join_panel = JoinPanel.new()
 	overlays = Overlays.new()
-	for c in [hud, menu, dialogue, shop, forge, pause, controls, invite_panel, join_panel, overlays]:
+	for c in [hud, menu, dialogue, shop, forge, horse_panel, pause, controls, invite_panel, join_panel, overlays]:
 		root.add_child(c)
 	root.add_child(NetHud.new())     # liste des joueurs (visible seulement en ligne)
 	root.add_child(ChatBox.new())    # chat (T / Entrée)
@@ -78,7 +80,7 @@ func _on_ui_state(open: bool) -> void:
 
 
 func _any_modal_open() -> bool:
-	return dialogue.is_open or shop.is_open or forge.is_open or controls.is_open or pause.is_open or invite_panel.is_open or join_panel.is_open or menu.is_open
+	return dialogue.is_open or shop.is_open or forge.is_open or horse_panel.is_open or controls.is_open or pause.is_open or invite_panel.is_open or join_panel.is_open or menu.is_open
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -94,6 +96,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			shop.close()
 		elif forge.is_open:
 			forge.close()
+		elif horse_panel.is_open:
+			horse_panel.close()
 		elif menu.is_open:
 			menu.close()
 		elif controls.is_open:
@@ -109,6 +113,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			pause.close()
 		else:
 			pause.open()
+	elif event.is_action_pressed("horse_menu"):
+		if horse_panel.is_open:
+			horse_panel.close()
+		elif not _any_modal_open():
+			_open_horse_menu()
 	elif event.is_action_pressed("inventory"):
 		if menu.is_open or not _any_modal_open():
 			menu.toggle_tab(GameMenu.Tab.INVENTORY)
@@ -122,3 +131,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		SaveManager.save_game("manual")
 	elif event.is_action_pressed("quick_load") and not dialogue.is_open:
 		SaveManager.load_latest()
+
+
+## Menu du cheval : disponible en selle, ou à moins de 12 m de la monture.
+func _open_horse_menu() -> void:
+	var player: PlayerController = GameState.player as PlayerController
+	var horse: Node3D = GameState.horse
+	if player == null or horse == null or not is_instance_valid(horse):
+		EventBus.notify.emit("Vous n'avez pas de cheval ici.", 2.5)
+		return
+	if player.mounted_horse == null and player.global_position.distance_to(horse.global_position) > 12.0:
+		EventBus.notify.emit("Votre cheval est trop loin : sifflez-le avec [H].", 3.0)
+		return
+	horse_panel.open()

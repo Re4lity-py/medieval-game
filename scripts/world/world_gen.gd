@@ -47,6 +47,9 @@ const POI_TYPES: Array[Dictionary] = [
 	{"type": "mill", "count": 1, "radius": 12.0, "names": ["Moulin de Perrin"]},
 	{"type": "outpost", "count": 1, "radius": 18.0, "names": ["Poste de la Garde du Val"]},
 	{"type": "fairground", "count": 1, "radius": 22.0, "names": ["Champ de Foire"]},
+	# --- Ruines antiques (reliques, quelques pillards) et donjons (forteresse + chef de brigands + butin)
+	{"type": "ancient", "count": 3, "radius": 22.0, "names": ["Temple effondré d'Ormeval", "Tour du Veilleur déchue", "Chapelle des Lames oubliées"]},
+	{"type": "dungeon", "count": 2, "radius": 28.0, "names": ["Donjon de Morgrave", "Donjon des Cendres"]},
 ]
 
 var seed_value: int = 0
@@ -300,6 +303,12 @@ func _poi_ok(p: Vector2, typ: String, r: float, taken: Array[Vector2], same_type
 		"outpost":
 			if h < 20.0 or h > 55.0 or fd > 0.5:
 				return false
+		"ancient":
+			if h < 18.0 or h > 62.0 or fd > 0.55:
+				return false
+		"dungeon":
+			if h < 22.0 or h > 70.0 or fd > 0.6:
+				return false
 		_:
 			if h < 16.0 or h > 60.0:
 				return false
@@ -357,6 +366,12 @@ func _poi_ok(p: Vector2, typ: String, r: float, taken: Array[Vector2], same_type
 				return false
 		"treasure":
 			if nearest_village < 150.0:
+				return false
+		"ancient":
+			if nearest_village < 200.0:
+				return false
+		"dungeon":
+			if nearest_village < 330.0:
 				return false
 	return true
 

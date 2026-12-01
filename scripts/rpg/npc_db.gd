@@ -78,6 +78,13 @@ static func roster(site_id: String) -> Array:
 					r.append(_npc("trav_" + site_id, TRAVELER_NAMES[n % TRAVELER_NAMES.size()], "villager", "village"))
 				else:
 					r.append(_npc("trader_" + site_id, "Colporteur " + TRAVELER_NAMES[(n + 2) % TRAVELER_NAMES.size()], "merchant", "village"))
+			elif site_id.begins_with("poi_ancient"):
+				var an := int(site_id.get_slice("_", 2))
+				r.append_array(_group(site_id + "_b", 2 + an % 2, "bandit", "bandit", 1 + an * 2))
+			elif site_id.begins_with("poi_dungeon"):
+				var dn := int(site_id.get_slice("_", 2))
+				r.append(_npc("boss_" + site_id, ["Morgrave le Cruel", "Cendre le Borgne"][dn % 2], "bandit", "bandit"))
+				r.append_array(_group(site_id + "_b", 5, "bandit", "bandit", 3 + dn * 4))
 			elif site_id.begins_with("poi_bandits"):
 				r.append_array(_group(site_id + "_b", 3, "bandit", "bandit", 2 + int(site_id.get_slice("_", 2)) * 3))
 	# --- intrigue principale : frère Anselme (Stonefield) et le chef des Corbeaux

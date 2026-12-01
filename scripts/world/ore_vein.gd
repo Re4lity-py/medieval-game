@@ -27,6 +27,10 @@ static func defs_for_site(site: Dictionary) -> Array:
 			kinds = ["iron", "iron", "coal"]
 		"bandits":
 			kinds = ["iron", "coal"]
+		"ancient":
+			kinds = ["iron", "coal"]
+		"dungeon":
+			kinds = ["iron", "iron"]
 		"lookout":
 			kinds = ["iron"]
 		"farm":

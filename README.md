@@ -186,3 +186,15 @@ Les annonces s'affichent en « Nouvelles du royaume ». Tout l'état est dans `G
 - **Configuration** : créer une application sur <https://discord.com/developers/applications> (son nom est celui affiché par Discord), copier son *Application ID* dans `APP_ID` (ou dans la variable d'environnement `DISCORD_APP_ID`). Sans ID, la fonction est inactive. Image facultative : art asset `logo` (Rich Presence > Art Assets).
 - Fonctionne avec l'app Discord de bureau lancée (Windows, macOS, Linux via `nc`) ; sans Discord ou sur Web / mobile / headless, ne fait rien.
 - Test : non lancé dans Godot (pas d'éditeur disponible ici), à vérifier en jeu.
+
+## Donjons, ruines antiques et cheval amélioré (ajout)
+
+- **3 ruines antiques** (`ancient`) : Temple effondré d'Ormeval, Tour du Veilleur déchue, Chapelle des Lames oubliées. Colonnes brisées, autel, runes lumineuses la nuit, un coffre de valeur et 2-3 pillards qui campent au sud.
+- **2 donjons** (`dungeon`) : Donjon de Morgrave et Donjon des Cendres. Enceinte avec porte au sud, quatre tours, donjon central (2 coffres de **palier 2**), 5 brigands et un chef (`boss_...`, 200 PV). Constructeur : `scripts/world/dungeon_builder.gd`. Placés de façon déterministe par `WorldGen.POI_TYPES` (ajoutés en fin de liste : les lieux existants ne bougent pas), visibles sur la carte, cités par les PNJ d'aventure. Palier d'exploration supplémentaire à 31 lieux (+1200 or).
+- **Éclat de relique** (`relic_shard`) : butin des coffres des ruines (parfois) et des donjons (toujours).
+- **Menu du cheval** : touche `K` (manette : LB, modifiable dans Pause > Contrôles), en selle ou à moins de 12 m de la monture. Trois améliorations payées en or **et** en objets (`scripts/horse/horse_upgrades.gd`, interface `scripts/ui/horse_panel.gd`) :
+  - Fers renforcés (5 niveaux, +6 % de vitesse) : 100 or × niveau + lingots de fer ;
+  - Ration de l'écuyer (5 niveaux, endurance) : 70 or × niveau + pommes ;
+  - Sabots dressés (3 niveaux, +8 % de saut) : 150 or × niveau + éclats de relique.
+  Niveaux sauvegardés dans `GameState.flags["horse_up"]`.
+- Test : non lancé dans Godot (pas d'éditeur disponible ici). À vérifier en jeu : placement des 5 sites (une graine peut en refuser un si le terrain est trop accidenté), collisions des murs, rendu des lumières.

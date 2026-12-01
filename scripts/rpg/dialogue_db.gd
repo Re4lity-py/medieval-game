@@ -492,6 +492,8 @@ static func _traveler(nm: String, npc: Node) -> Dictionary:
 		"lookout": "un belvédère d'où l'on voit tout le pays",
 		"treasure": "un endroit où un contrebandier aurait enterré un coffre",
 		"bandits": "un repaire de brigands — soyez prudent !",
+		"ancient": "de vieilles ruines où dorment des reliques, et quelques pillards",
+		"dungeon": "un donjon tenu par un chef de brigands, avec un trésor à la clé — venez bien armé !",
 	}.get(String(best["type"]), "un lieu étrange")
 	return _n(nm, "Si vous cherchez l'aventure : à environ %d pas vers le %s, il y a %s." % [dist, dir, what], [
 		_c("Merci, je note ça sur ma carte.", "reveal_poi:" + String(best["id"])),
