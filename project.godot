@@ -34,6 +34,7 @@ WorldEvents="*res://scripts/autoload/world_events.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
 SaveManager="*res://scripts/autoload/save_manager.gd"
 NetManager="*res://scripts/net/net_manager.gd"
+DiscordPresence="*res://scripts/autoload/discord_presence.gd"
 
 [display]
 
