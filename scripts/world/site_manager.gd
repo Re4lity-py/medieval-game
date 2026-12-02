@@ -59,7 +59,7 @@ func _check_locations(p2: Vector2) -> void:
 
 ## Récompenses d'exploration : paliers de points d'intérêt découverts.
 const POI_MILESTONES := {3: 60, 6: 120, 10: 200, 15: 320, 19: 500, 26: 800, 31: 1200}
-const LIVING_TYPES := ["mine", "buildsite", "relay", "mill", "outpost", "fairground"]
+const LIVING_TYPES := ["mine", "buildsite", "relay", "mill", "outpost", "fairground", "ruins", "ancient"]
 
 
 ## Les lieux « vivants » (caravane, foire, chantier, mine, moulin, poste) sont reconstruits quand l'état du monde
@@ -152,6 +152,9 @@ func _spawn_quest_pickups(site: Dictionary, root: Node3D) -> void:
 		var ang := float(h % 628) / 100.0
 		var ring := 3.6 + float(h % 7) * 0.45
 		var lp := Vector3(cos(ang) * ring, 0.0, sin(ang) * ring)
+		if def.has("at"):
+			var at: Vector2 = def["at"]            # emplacement précis (ruines antiques)
+			lp = Vector3(at.x, 0.0, at.y)
 		var g := root.to_global(lp)
 		lp.y = wg.height_at(g.x, g.z) - root.global_position.y
 		var pk := QuestPickup.new()

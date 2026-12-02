@@ -122,4 +122,9 @@ static func signature(site_type: String) -> String:
 			return raid_state()
 		"fairground":
 			return "f%d" % int(fair_present())
+		# Histoire principale : les ruines changent de habitants (Cendrés, Roi Sans Aube) selon l'avancement
+		"ruins":
+			return "v%d%d" % [int(flag("pale_king_risen")), int(flag("main_5_done"))]
+		"ancient":
+			return "a%d%d%d%d" % [int(flag("main_1_done")), int(flag("main_2_done")), int(flag("main_3_done")), int(flag("main_4_done"))]
 	return ""

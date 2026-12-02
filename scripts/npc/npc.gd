@@ -68,7 +68,7 @@ func setup(data: Dictionary, new_site: String, home_pos: Vector3, work_pos: Vect
 	home = home_pos
 	work = work_pos
 	social = social_pos
-	hostile = faction == "bandit"
+	hostile = faction == "bandit" or faction == "ash"
 
 
 func _ready() -> void:
@@ -104,6 +104,17 @@ func _ready() -> void:
 		health.max_health = 200.0       # chef d'un donjon
 		health.current = 200.0
 		_dmg_mult = 1.4
+	elif npc_id == "ash_priest":
+		health.max_health = 240.0       # Vorgane, Voix des Cendres (histoire principale)
+		health.current = 240.0
+		_dmg_mult = 1.5
+	elif npc_id == "pale_king":
+		health.max_health = 380.0       # Aldémar, le Roi Sans Aube (boss final)
+		health.current = 380.0
+		_dmg_mult = 1.8
+	elif faction == "ash":
+		health.max_health = 90.0        # Cendrés ordinaires
+		health.current = 90.0
 	if hostile:
 		NetManager.register_npc(self)
 		if NetManager.is_client():
@@ -192,6 +203,12 @@ func _look() -> Dictionary:
 	var h := absi(npc_id.hash())
 	if npc_id == "raven_chief" or npc_id.begins_with("boss_"):
 		return {"kind": "Barbarian", "right": "2H_Axe", "left": "", "head": true, "cape": false, "height": 2.05}
+	if npc_id == "pale_king":
+		return {"kind": "Knight", "right": "1H_Sword", "left": "Spike_Shield", "head": true, "cape": true, "height": 2.15}
+	if npc_id == "ash_priest":
+		return {"kind": "Mage", "right": "2H_Staff", "left": "", "head": false, "cape": true, "height": 1.85}
+	if faction == "ash":
+		return {"kind": "Rogue_Hooded", "right": "Knife", "left": "Knife_Offhand", "head": false, "cape": true, "height": 1.62 + float(h % 20) / 100.0}
 	var height := 1.62 + float(h % 24) / 100.0          # 1,62 à 1,85 m
 	var shields := ["Badge_Shield", "Spike_Shield", "Rectangle_Shield", "Round_Shield"]
 	match role:
@@ -578,6 +595,16 @@ func _death_visuals() -> void:
 	get_tree().create_timer(30.0).timeout.connect(queue_free)
 
 
+## Objet de quête laissé par un chef à sa mort ("" si aucun).
+static func boss_drop(id: String) -> String:
+	match id:
+		"raven_chief":
+			return "raven_mask"
+		"ash_priest":
+			return "shard_ormeval"
+	return ""
+
+
 func _on_died(source: Node) -> void:
 	_death_visuals()
 	var remote_killer := source is RemotePlayer
@@ -586,8 +613,14 @@ func _on_died(source: Node) -> void:
 	if source != null and source == GameState.player and hostile:
 		var gold := randi_range(4, 14)
 		Inventory.add_gold(gold)
-		if randf() < 0.6:
+		if randf() < 0.6 and faction == "bandit":
 			Inventory.add("bandit_insignia", 1)
+		if npc_id == "ash_priest":
+			Inventory.add("shard_ormeval", 1)
+			Inventory.add_gold(150)
+			EventBus.notify.emit("Vorgane s'effondre. L'Éclat de l'Aube roule dans la cendre : vous le ramassez.", 5.0)
+		elif npc_id == "pale_king":
+			EventBus.notify.emit("Le Roi Sans Aube vacille, à genoux dans les ruines de sa capitale...", 5.0)
 		if npc_id == "raven_chief":
 			Inventory.add("raven_mask", 1)
 			Inventory.add_gold(100)
@@ -595,7 +628,7 @@ func _on_died(source: Node) -> void:
 		EventBus.notify.emit("%s vaincu : +%d or" % [display_name, gold], 2.5)
 	elif remote_killer and hostile:
 		# le tueur est un autre joueur : l'hôte lui envoie les récompenses
-		NetManager.credit_kill((source as RemotePlayer).peer_id, npc_id, faction, randi_range(4, 14), randf() < 0.6, "raven_mask" if npc_id == "raven_chief" else "")
+		NetManager.credit_kill((source as RemotePlayer).peer_id, npc_id, faction, randi_range(4, 14), randf() < 0.6 and faction == "bandit", boss_drop(npc_id))
 	if not hostile:
 		NetManager.report_npc_death(npc_id)
 

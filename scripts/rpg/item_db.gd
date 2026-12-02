@@ -130,6 +130,11 @@ static func _build() -> void:
 	_def("soldier_badge", "Insigne de soldat", "Un insigne rouillé, retrouvé sur le champ de bataille. Un nom y est gravé.", Q, 0, {"color": Color(0.55, 0.45, 0.2)})
 	# --- Reliques (butin des ruines et des donjons ; sert à améliorer le cheval) ---
 	_def("relic_shard", "Éclat de relique", "Un fragment de pierre gravé d'un symbole ancien, tiède au toucher. Les palefreniers l'achètent à prix d'or.", X, 40, {"color": Color(0.35, 0.85, 1.0)})
+	# --- Histoire principale : le Sceau de l'Aube (voir docs/HISTOIRE.md) ---
+	_def("shard_oath", "Éclat du Serment", "Un fragment d'argent pâle gravé de sept lames croisées. Il est tiède, comme une main.", Q, 0, {"color": Color(0.7, 0.9, 1.0)})
+	_def("shard_vigil", "Éclat de la Veille", "Un fragment d'argent gravé d'un œil ouvert. Il ne luit que lorsque la nuit est complète.", Q, 0, {"color": Color(0.55, 0.8, 1.0)})
+	_def("shard_ormeval", "Éclat de l'Aube", "Un fragment d'argent gravé d'un soleil levant, arraché à la main de Vorgane. Il est brûlant.", Q, 0, {"color": Color(1.0, 0.85, 0.5)})
+	_def("dawn_seal", "Sceau de l'Aube", "Le disque d'argent et d'acier des sept Veilleurs, reforgé. Il pèse comme un secret. À presser sur le cœur du Roi Sans Aube.", Q, 0, {"color": Color(1.0, 0.95, 0.75)})
 	# --- Pêche ---
 	_def("fishing_rod", "Canne à pêche", "Une longue branche de noisetier, du fil et un hameçon. Permet de pêcher aux coins de pêche de la rivière (touche E).", ItemData.Type.TOOL, 30, {"color": Color(0.5, 0.38, 0.2)})
 	_def("trout", "Truite", "Fine et argentée. Rend 12 points de vie.", C, 7, {"heal": 12.0, "color": Color(0.65, 0.75, 0.8)})

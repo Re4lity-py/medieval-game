@@ -5,6 +5,7 @@ var _title: TitleScreen
 var _loading: LoadingScreen
 var _world: World
 var _ui: UIRoot
+var _director: CinematicDirector      # cinématiques de l'histoire principale
 
 
 var _online_menu: OnlineMenu
@@ -170,6 +171,9 @@ func _start_game(load_save: bool, opts: Dictionary = {}) -> void:
 	_ui.quit_to_title_requested.connect(_back_to_title)
 	_ui.host_session_requested.connect(_host_in_game)
 	_ui.join_session_requested.connect(_join_from_game)
+	_director = CinematicDirector.new()
+	_director.ui_root = _ui
+	add_child(_director)
 
 	WorldClock.set_time(9.0, 1)
 	WorldClock.time_scale = 1.0
@@ -189,7 +193,8 @@ func _start_game(load_save: bool, opts: Dictionary = {}) -> void:
 			EventBus.notify.emit("Lobby « %s » ouvert ! Les autres joueurs peuvent vous rejoindre. [T] : chat." % String(NetManager.lobby.get("name", "")), 7.0)
 		NetManager.notify_world_ready()
 	else:
-		EventBus.notify.emit("Bienvenue ! Parle à Aldric, l'ancien du village. [F1] : aide, [H] : siffler le cheval.", 8.0)
+		# Prologue de l'histoire principale (« Les Veilleurs de l'Aube »), joué avant de retirer l'écran de chargement
+		_director.play("intro")
 
 	_loading.queue_free()
 	_loading = null
@@ -214,6 +219,9 @@ func _teardown_game(close_net: bool) -> void:
 	if _loading != null:
 		_loading.queue_free()
 		_loading = null
+	if _director != null:
+		_director.shutdown()
+		_director = null
 	if _ui != null:
 		_ui.queue_free()
 		_ui = null

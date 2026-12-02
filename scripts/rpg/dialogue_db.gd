@@ -4,12 +4,21 @@ extends RefCounted
 ## Les dialogues sont construits à la demande selon l'état des quêtes, les choix faits, l'heure et la météo.
 ## Actions de choix (plusieurs possibles, séparées par « | ») :
 ##   "start_quest:<id>", "turn_in", "shop", "forge", "works_pay", "gamble", "raid_reward", "heal", "rest", "set_flag:<flag>", "give_gold:<n>", "give_item:<id>:<n>",
-##   "reveal_poi:<id>" (jetons : @ledger, @chief, @treasures, @shrines), "close".
+##   "reveal_poi:<id>" (jetons : @ledger, @chief, @treasures, @shrines, @stones0, @chapel, @tower, @temple), "close".
 ## Les PNJ qui donnent / reçoivent des quêtes sont décrits dans GIVERS (voir _quest_dialogue).
 
 ## PNJ -> liste de quêtes. Champs : quest, offer?, accept, reply, remind?, waiting?, turnin?, done?, action?, done_action?
 const GIVERS := {
 	"elder_aldric": [
+		# --- Histoire principale : « Les Veilleurs de l'Aube » (voir docs/HISTOIRE.md)
+		{"quest": "main_1",
+			"offer": "Voyageur... Je suis trop vieux pour mentir : j'ai peur. Depuis trois nuits, les pierres dressées chantent plus fort que de coutume, et ce matin, regarde, pas un oiseau. Mon père disait : le jour où les pierres crient, il faut aller les écouter. Mes jambes ne me portent plus jusque là-bas. Les tiennes, si. Irais-tu ?",
+			"accept": "J'irai écouter ces pierres.", "reply": "Merci. Le cercle est noté sur ta carte. Écoute-les jusqu'au bout, voyageur, même si elles te disent ce que tu n'as pas envie d'entendre.",
+			"action": "reveal_poi:@stones0",
+			"remind": "Le cercle de pierres est sur ta carte, voyageur. Écoute-les, c'est tout ce que je te demande."},
+		{"quest": "main_5",
+			"waiting": "Voyageur ! Tu entends ? Les oiseaux... Dis-moi que c'est toi.", "turnin": "Le Roi Sans Aube est scellé. L'aube est revenue.",
+			"done": "(Ses yeux brillent.) Alors Aldermere se souviendra de ton nom. On dit que les Veilleurs étaient sept. Moi, je dirai qu'ils étaient huit, et que le dernier a fini sa veille ce matin."},
 		{"quest": "bandits",
 			"offer": "Étranger... Des bandits se terrent dans les ruines à l'ouest et détroussent nos marchands. Pourrais-tu nous en débarrasser ? Quatre suffiront à les faire fuir.",
 			"accept": "J'accepte, je m'en occupe.", "reply": "Les ruines sont à l'ouest, au-delà des collines. Prends garde : ils sont armés.",
@@ -22,6 +31,19 @@ const GIVERS := {
 			"remind": "Edmund t'attend au château, à l'est. Le gué est sur la route."},
 	],
 	"steward_edmund": [
+		# --- Histoire principale
+		{"quest": "main_3",
+			"offer": "Frère Anselme m'a écrit : Veilleurs, sceau brisé, éclats... Je prenais ces histoires pour des contes d'enfants. Mais la Chronique de Vaelmor, que ma charge m'oblige à garder, dit la même chose, et elle situe le deuxième éclat dans la Tour du Veilleur. Il ne se montre que dans le noir, « quand la veille est seule ». Je ne peux pas quitter le château. Iras-tu à ma place ?",
+			"accept": "J'irai à la tour, à la nuit.", "reply": "Je l'ai marquée sur ta carte. Les Cendrés y seront peut-être déjà : on dit qu'ils chantent en travaillant.",
+			"action": "reveal_poi:@tower",
+			"remind": "La Tour du Veilleur est sur ta carte. L'éclat ne se montre qu'une fois la nuit complète tombée.",
+			"waiting": "Alors, cette tour ? Vous avez vu l'éclat ?", "turnin": "J'ai l'Éclat de la Veille.",
+			"done": "(Il pose la main sur le parchemin, comme pour s'assurer qu'il est réel.) Merci. Et maintenant, je dois vous dire ce que j'ai tu : la femme qui conduit les Cendrés, Vorgane, tenait les archives de ce château. C'était mon amie. La fièvre grise lui a pris ses trois enfants, et un matin elle est partie sans un mot. Revenez me voir quand vous serez prêt."},
+		{"quest": "main_4",
+			"offer": "Vorgane est au Temple d'Ormeval, là où le roi a signé son pacte il y a trois siècles. Elle y garde le dernier éclat. Je n'ai pas le courage de vous demander de la tuer. Je vous demande de l'arrêter. Avec les trois éclats, Gareth pourra reforger le Sceau : les Veilleurs l'ont fait dans cette même forge, d'après la Chronique. Il vous faudra deux lingots de fer et deux charbons de plus.",
+			"accept": "J'irai au temple.", "reply": "Le temple est sur ta carte, et la Chronique dit où poser les éclats : Gareth sait lire un plan. Que la Dame Grise vous garde.",
+			"action": "reveal_poi:@temple|set_flag:seal_lore",
+			"remind": "Le temple est sur votre carte. Gareth vous attend, avec sa forge, quand vous aurez les trois éclats."},
 		{"quest": "letter",
 			"waiting": "Un messager d'Aldermere ? Qu'avez-vous là ?", "turnin": "J'ai une lettre d'Aldric pour vous.",
 			"done": "Le sceau est authentique. Merci, voici de quoi payer votre peine. Le forgeron Gareth sert aussi les voyageurs. Revenez me voir : cette lettre parle de choses qui m'inquiètent."},
@@ -152,6 +174,25 @@ const GIVERS := {
 			"done": "Ha ! Je le savais ! Tenez, cette bourse, vous l'avez bien gagnée."},
 	],
 	"monk_anselme": [
+		# --- Histoire principale
+		{"quest": "main_1",
+			"waiting": "Un voyageur... Tu as dans les yeux ce que j'ai vu chez les rares qui se sont arrêtés devant les pierres. Qui t'envoie ?", "turnin": "Les pierres m'ont parlé. Elles m'ont envoyé vers vous.",
+			"done": "(Il pose très lentement son bâton.) Alors elles se souviennent encore. Assieds-toi, voyageur : ce que je vais te dire, des moines me l'ont confié de bouche à oreille pendant trois cents ans. Il est temps que quelqu'un d'autre le porte avec moi."},
+		{"quest": "main_2",
+			"offer": "Le Sceau de l'Aube est brisé en trois éclats, chacun caché en un lieu. Les Cendrés, qui sont des gens d'ici que le deuil a rendus fous, ont atteint le premier : la Chapelle des Lames oubliées. L'Éclat du Serment, voilà ce qu'il faut leur arracher. Je n'ai plus les jambes, mais toi...",
+			"accept": "Je pars pour la chapelle.", "reply": "Je l'ai marquée sur ta carte. Prends garde : ils chantent, et ce chant donne du courage aux lâches.",
+			"action": "reveal_poi:@chapel",
+			"remind": "La chapelle est sur ta carte. L'éclat repose dans la nef, devant l'autel.",
+			"waiting": "L'éclat... Tu l'as ? Montre-le moi.", "turnin": "Voici l'Éclat du Serment.",
+			"done": "(Il le tient dans ses mains tremblantes. L'éclat luit, puis s'apaise.) Il te reconnaît. Garde-le : moi, je suis trop faible pour être son gardien. Edmund, l'intendant du château, détient la Chronique de Vaelmor. Va le voir : il saura où chercher le deuxième éclat."},
+		{"quest": "main_4",
+			"waiting": "Tu portes quelque chose de lourd. Pose-le devant moi.", "turnin": "Voici le Sceau de l'Aube, reforgé.",
+			"done": "(Il pleure sans bruit.) Les sept lames, la veille, l'aube... réunies. Je pensais mourir sans le revoir. Mais écoute, mon fils : le Sceau seul ne suffit pas, et je sens que le jour approche où il faudra s'en servir..."},
+		{"quest": "main_5",
+			"offer": "Il s'est éveillé. Vaelmor, à l'ouest. Les Cendrés ont achevé le rituel sans Vorgane. Écoute-moi bien : on ne peut pas détruire le roi, sa vie est liée à la terre. Les Veilleurs savaient seulement le vaincre, puis presser le Sceau sur sa poitrine. Veux-tu veiller à leur place ?",
+			"accept": "Je veillerai.", "reply": "Alors va. Vaelmor est sur ta carte. Ce n'est pas un rôle de héros, voyageur : c'est un rôle de veilleur. Tiens bon jusqu'à l'aube.",
+			"action": "reveal_poi:ruins_1",
+			"remind": "Vaelmor est à l'ouest, sur ta carte. Garde le Sceau sur toi, et tiens bon jusqu'à l'aube."},
 		{"quest": "pilgrimage",
 			"offer": "Mon fils, les sanctuaires de ce pays dépérissent d'oubli. Personne ne s'y recueille plus. Si tu prenais la route des pèlerins et priais devant eux, la bénédiction te serait donnée... et ils s'en souviendraient.",
 			"accept": "Je ferai ce pèlerinage.", "reply": "Je les ai notés sur ta carte. Prie devant chacun d'eux, puis reviens me voir.", "action": "reveal_poi:@shrines",
@@ -217,6 +258,10 @@ static func _resolve_poi_token(token: String) -> Array:
 		"@chief": return [QuestDB.chief_camp()]
 		"@treasures": return QuestDB.pois_of("poi_treasure_")
 		"@shrines": return QuestDB.pois_of("poi_shrine_")
+		"@stones0": return [QuestDB.main_stones()]
+		"@chapel": return [QuestDB.ancient_site(2)]
+		"@tower": return [QuestDB.ancient_site(1)]
+		"@temple": return [QuestDB.ancient_site(0)]
 	return [token]
 
 
@@ -319,6 +364,12 @@ static func _flag(name: String) -> bool:
 
 
 static func _elder_greeting() -> String:
+	if _flag("main_5_done"):
+		return "Écoute-les, voyageur : les oiseaux chantent depuis l'aube. Tu peux rester à Aldermere autant que tu voudras, ta chaise est à la table."
+	if _flag("pale_king_risen"):
+		return "Le ciel est noir à l'ouest, depuis des jours. Si c'est ce que je crains, il n'y a que toi pour y aller."
+	if _flag("main_1_done"):
+		return "Frère Anselme m'a fait porter un mot : les pierres t'ont parlé. Je ne te demanderai pas ce qu'elles ont dit. Que la Dame Grise te garde."
 	if _flag("raven_done"):
 		if _flag("raven_secret"):
 			return "Les routes sont sûres, et le château se tait. Je devine qu'on a gardé le silence pour de bonnes raisons. Que les anciens dieux te protègent, voyageur."
@@ -329,6 +380,10 @@ static func _elder_greeting() -> String:
 
 
 static func _steward_greeting() -> String:
+	if _flag("main_5_done"):
+		return "Le soleil se lève à Vaelmor, paraît-il. J'ai ajouté une page à la Chronique : elle s'appelle « Le huitième Veilleur »."
+	if _flag("main_3_done") and not _flag("main_4_done"):
+		return "Vorgane... Si vous la croisez, rappelez-lui qu'elle me doit une partie d'échecs."
 	if _flag("raven_done"):
 		if _flag("raven_secret"):
 			return "Le château est calme. Le seigneur ne parle plus de cette affaire, et moi non plus. Parfois le silence est un service rendu."
@@ -339,6 +394,12 @@ static func _steward_greeting() -> String:
 
 
 static func _anselme_greeting() -> String:
+	if _flag("main_5_done"):
+		return "Les pierres se sont tues, voyageur. C'est le plus beau silence que j'aie jamais entendu."
+	if _flag("pale_king_risen"):
+		return "Prends ton temps pour te préparer, mon fils. Mais pas trop : le ciel, là-bas, ne va pas s'éclaircir tout seul."
+	if _flag("main_1_done") and not _flag("main_2_done"):
+		return "Les éclats du Sceau, mon fils. Ne les laisse pas aux Cendrés."
 	if _flag("pilgrim"):
 		return "Les sanctuaires se souviennent de toi, mon fils. Chaque fois que tu les croiseras, tu seras chez toi."
 	return "La paix de la route soit avec toi, voyageur. Stonefield est modeste, mais la prière n'y a jamais manqué."
@@ -349,6 +410,8 @@ static func _shop_greeting(npc_id: String) -> String:
 		"hunter_wulf":
 			return "Je chasse, je vends ce que j'ai. Pas de questions superflues."
 		"smith_gareth":
+			if QuestManager.status("main_4") == "active" and QuestManager.current_objective("main_4").get("type", "") == "craft":
+				return "Ces éclats, dans ta bourse... je les entends d'ici. Ils veulent être un seul morceau. Sers-toi de la forge : deux lingots de fer, deux charbons, et je m'occupe du reste."
 			return "Bienvenue à la forge. Ce que je fabrique, ça dure."
 	return "Bienvenue ! Regardez mes marchandises, voyageur."
 
@@ -413,6 +476,14 @@ static func _rumors() -> Array:
 			r.append("Les routes sont sûres depuis que le Corbeau est tombé. On ne sait pas trop comment... mieux vaut ne pas trop demander.")
 		else:
 			r.append("Le seigneur a avoué devant tout le monde qu'il payait le Corbeau pour nous protéger. Beaucoup lui en veulent, d'autres le plaignent. Mais au moins, on sait.")
+	if _flag("main_1_done") and not _flag("main_5_done"):
+		r.append("Les pierres dressées d'Ormeval ont chanté toute une nuit. Mon grand-père disait que c'est le chant des Veilleurs, et qu'il ne s'élève que quand l'aube est en danger.")
+	if _flag("main_2_done") and not _flag("main_5_done"):
+		r.append("Des gens en capuchons gris chantent dans les ruines de la région. Les Cendrés, qu'on les appelle. Ils ont tous perdu quelqu'un.")
+	if _flag("pale_king_risen") and not _flag("main_5_done"):
+		r.append("Le ciel brûle à l'ouest depuis hier. On dit que le roi de Vaelmor s'est réveillé, et que ce n'est pas qu'une légende.")
+	if _flag("main_5_done"):
+		r.append("Les oiseaux sont revenus à Aldermere. Il paraît qu'un voyageur a veillé toute une nuit à Vaelmor pour qu'ils reviennent.")
 	if _flag("pilgrim"):
 		r.append("On dit qu'un voyageur a prié devant les trois sanctuaires et en a reçu la bénédiction. On l'envie un peu.")
 	if _flag("isabeau_saved"):

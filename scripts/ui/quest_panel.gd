@@ -53,15 +53,28 @@ func refresh() -> void:
 	_list.clear()
 	_ids.clear()
 
-	var actives: Array = QuestManager.active.keys()
-	actives.sort_custom(func(x, y): return int(bool(QuestDB.get_quest(x).get("main", false))) > int(bool(QuestDB.get_quest(y).get("main", false))))
+	# Histoire principale (« Les Veilleurs de l'Aube ») : toutes les étapes déjà débloquées, dans l'ordre du récit
+	var main_list: Array = []
+	for id in QuestDB.main_ids():
+		if QuestManager.status(id) != "locked":
+			main_list.append(id)
+	# Quêtes secondaires : en cours, disponibles, terminées
+	var actives: Array = []
+	for id in QuestManager.active.keys():
+		if not QuestDB.is_main(String(id)):
+			actives.append(id)
 	var available: Array = []
 	for id in QuestDB.all_ids():
-		if QuestManager.status(id) == "available":
+		if not QuestDB.is_main(String(id)) and QuestManager.status(id) == "available":
 			available.append(id)
-	_add_section("Actives", actives)
-	_add_section("Disponibles", available)
-	_add_section("Terminées", QuestManager.completed)
+	var finished: Array = []
+	for id in QuestManager.completed:
+		if not QuestDB.is_main(String(id)):
+			finished.append(id)
+	_add_section("Histoire principale", main_list)
+	_add_section("Secondaires en cours", actives)
+	_add_section("Secondaires disponibles", available)
+	_add_section("Secondaires terminées", finished)
 
 	# sélection : garder l'ancienne, sinon la première quête sélectionnable
 	var target := -1
@@ -92,8 +105,10 @@ func _add_section(title: String, ids: Array) -> void:
 		if QuestManager.status(id) == "active" and not QuestManager.is_tracked(id):
 			label += "  (masquée)"
 		var i := _list.add_item(label)
-		if title == "Terminées":
+		if QuestManager.status(id) == "done":
 			_list.set_item_custom_fg_color(i, Color(0.55, 0.55, 0.5))
+		elif q.get("main", false):
+			_list.set_item_custom_fg_color(i, Color(1.0, 0.85, 0.35))
 		_ids.append(String(id))
 
 
@@ -106,7 +121,12 @@ func _show_quest(id: String) -> void:
 	_selected_id = id
 	var q := QuestDB.get_quest(id)
 	var st := QuestManager.status(id)
-	var t := "[b][color=#e0b94c]%s%s[/color][/b]\n\n%s\n\n" % ["★ " if q.get("main", false) else "", q.title, q.get("summary", "")]
+	var t := "[b][color=#e0b94c]%s%s[/color][/b]\n" % ["★ " if q.get("main", false) else "", q.title]
+	if q.has("chapter"):
+		t += "[i][color=#b0a890]%s%s[/color][/i]\n" % ["Histoire principale · " if q.get("main", false) else "Quête secondaire · ", q["chapter"]]
+	elif q.get("main", false):
+		t += "[i][color=#b0a890]Histoire principale[/color][/i]\n"
+	t += "\n%s\n\n" % q.get("summary", "")
 	match st:
 		"active":
 			var cur := int(QuestManager.active[id].step)

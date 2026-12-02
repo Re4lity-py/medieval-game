@@ -92,7 +92,36 @@ static func roster(site_id: String) -> Array:
 		r.append(_npc("monk_anselme", "Frère Anselme", "elder", "village"))
 	if site_id == QuestDB.chief_camp():
 		r.insert(0, _npc("raven_chief", "Aubert, dit le Corbeau", "bandit", "bandit"))
+	r.append_array(_ash_roster(site_id))
 	return r
+
+
+## Histoire principale : les Cendrés (faction « ash », hostiles) apparaissent sur les lieux de la quête en cours,
+## et disparaissent quand la quête est terminée. WorldState.signature() fait reconstruire les lieux concernés.
+static func _ash_roster(site_id: String) -> Array:
+	var out: Array = []
+	var f := func(name: String) -> bool: return bool(GameState.flags.get(name, false))
+	if site_id == QuestDB.ancient_site(2) and f.call("main_1_done") and not f.call("main_2_done"):
+		out.append_array(_ash_group("ash_q2", 2, 0))                 # Chapelle des Lames oubliées
+	if site_id == QuestDB.ancient_site(1) and f.call("main_2_done") and not f.call("main_3_done"):
+		out.append_array(_ash_group("ash_q3", 3, 2))                 # Tour du Veilleur déchue
+	if site_id == QuestDB.ancient_site(0) and f.call("main_3_done") and not f.call("main_4_done"):
+		out.append(_npc("ash_priest", "Vorgane, Voix des Cendres", "bandit", "ash"))   # Temple d'Ormeval
+		out.append_array(_ash_group("ash_q4", 2, 5))
+	if site_id == "ruins_1" and f.call("pale_king_risen") and not f.call("main_5_done"):
+		out.append(_npc("pale_king", "Aldémar, le Roi Sans Aube", "bandit", "ash"))      # Ruines de Vaelmor
+		out.append_array(_ash_group("ash_q5", 3, 1))
+	return out
+
+
+const ASH_NAMES := ["Frère Suie", "Sœur Braise", "Frère Cendre", "Sœur Fumée", "Frère Veuf", "Sœur Orpheline", "Frère Silence", "Sœur Fièvre"]
+
+
+static func _ash_group(prefix: String, count: int, name_offset: int) -> Array:
+	var out: Array = []
+	for i in count:
+		out.append(_npc("%s_%d" % [prefix, i], "Cendré : " + String(ASH_NAMES[(i + name_offset) % ASH_NAMES.size()]), "bandit", "ash"))
+	return out
 
 
 static var _site_of_cache: Dictionary = {}

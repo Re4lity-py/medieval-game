@@ -120,6 +120,25 @@ func _build() -> void:
 			_glow.omni_range = 4.0
 			_glow.shadow_enabled = false
 			add_child(_glow)
+		"shard":
+			# Éclat du Sceau de l'Aube : trois pointes d'argent luminescentes plantées dans une dalle
+			var slab := ProcBuildings.mat(Color(0.3, 0.3, 0.32), 0.95)
+			ProcBuildings._box(_visual, Vector3(0.7, 0.12, 0.6), Vector3(0, 0.06, 0), slab, Vector3(0.0, 0.4, 0.0))
+			var crystal := StandardMaterial3D.new()
+			crystal.albedo_color = Color(0.75, 0.92, 1.0)
+			crystal.emission_enabled = true
+			crystal.emission = Color(0.45, 0.8, 1.0)
+			crystal.emission_energy_multiplier = 2.6
+			ProcBuildings._box(_visual, Vector3(0.1, 0.62, 0.07), Vector3(0, 0.42, 0), crystal, Vector3(0.0, 0.3, 0.12))
+			ProcBuildings._box(_visual, Vector3(0.08, 0.42, 0.06), Vector3(0.17, 0.32, 0.05), crystal, Vector3(0.1, 1.1, -0.35))
+			ProcBuildings._box(_visual, Vector3(0.07, 0.34, 0.06), Vector3(-0.15, 0.28, -0.04), crystal, Vector3(-0.1, 2.0, 0.4))
+			_glow = OmniLight3D.new()
+			_glow.position = Vector3(0, 0.6, 0)
+			_glow.light_color = Color(0.5, 0.8, 1.0)
+			_glow.light_energy = 1.6
+			_glow.omni_range = 7.0
+			_glow.shadow_enabled = false
+			add_child(_glow)
 		"book":
 			var cover := ProcBuildings.mat(Color(0.4, 0.08, 0.08))
 			ProcBuildings._box(_visual, Vector3(0.36, 0.07, 0.26), Vector3(0, 0.04, 0), cover)
