@@ -142,6 +142,87 @@ func _build_site(site: Dictionary, root: Node3D) -> void:
 	_spawn_quest_pickups(site, root)
 	_spawn_ore_veins(site, root)
 	root.set_meta("ready", true)
+	_bake_navmesh(site, root)
+
+
+# ------------------------------------------------------------------ navmesh (un par lieu : villages, camps, ruines, repaires…)
+
+const NAV_STEP := 2.0       # pas de la grille de sol utilisée pour le navmesh
+const NAV_MARGIN := 12.0
+
+
+## Construit un NavigationMesh pour le lieu, en tâche de fond : le sol vient de la hauteur du terrain
+## (grille, trous sur l'eau profonde), les obstacles viennent des StaticBody3D du lieu (couche 1 : maisons,
+## murs, remparts, décors). Les PNJ (Npc._nav_target_dir) l'utilisent ensuite pour contourner les bâtiments.
+func _bake_navmesh(site: Dictionary, root: Node3D) -> void:
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return
+	var map := root.get_world_3d().navigation_map
+	var r := float(site["radius"]) + NAV_MARGIN
+	var nm := NavigationMesh.new()
+	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
+	nm.geometry_collision_mask = 1
+	nm.cell_size = NavigationServer3D.map_get_cell_size(map)       # doit correspondre à la carte par défaut
+	nm.cell_height = NavigationServer3D.map_get_cell_height(map)
+	nm.agent_radius = 0.5
+	nm.agent_height = 1.8
+	nm.agent_max_climb = 0.5
+	nm.agent_max_slope = 45.0
+	var data := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nm, data, root)
+	data.add_mesh(_nav_ground(root, r), Transform3D.IDENTITY)
+	root.set_meta("nav_radius", r)
+	NavigationServer3D.bake_from_source_geometry_data_async(nm, data, _on_nav_baked.bind(root, nm))
+
+
+func _nav_ground(root: Node3D, r: float) -> ArrayMesh:
+	var o := root.global_position
+	var n := int(ceil(r * 2.0 / NAV_STEP)) + 1
+	var verts := PackedVector3Array()
+	var wet := PackedByteArray()
+	verts.resize(n * n)
+	wet.resize(n * n)
+	for j in n:
+		for i in n:
+			var lx := -r + i * NAV_STEP
+			var lz := -r + j * NAV_STEP
+			var h := GameState.height_at(o.x + lx, o.z + lz)
+			verts[j * n + i] = Vector3(lx, h - o.y, lz)
+			wet[j * n + i] = 1 if h < WorldGen.WATER_LEVEL - 0.6 else 0
+	var idx := PackedInt32Array()
+	for j in n - 1:
+		for i in n - 1:
+			var a := j * n + i
+			var b := a + 1
+			var c := a + n
+			var d := c + 1
+			if wet[a] == 1 or wet[b] == 1 or wet[c] == 1 or wet[d] == 1:
+				continue
+			# Les deux sens d'enroulement : seuls les triangles tournés vers le haut sont retenus par le bake
+			idx.append_array(PackedInt32Array([a, b, c, b, d, c, a, c, b, b, c, d]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	if not idx.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func _on_nav_baked(root: Node3D, nm: NavigationMesh) -> void:
+	if not is_instance_valid(root) or not root.is_inside_tree() or nm.get_polygon_count() == 0:
+		return
+	var region := NavigationRegion3D.new()
+	region.name = "Nav"
+	region.navigation_mesh = nm
+	root.add_child(region)
+	# La carte de navigation se synchronise à la frame physique suivante
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if is_instance_valid(root):
+		root.set_meta("nav_ready", true)
 
 
 ## Objets de quête du site (visibles seulement quand la quête est active, voir QuestPickup).

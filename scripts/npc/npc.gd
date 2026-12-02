@@ -2,9 +2,12 @@ class_name Npc
 extends CharacterBody3D
 ## PNJ : routine horaire (maison / travail / sociabilité), dialogue, marchand, ou bandit hostile.
 ##
-## Déplacement : pas de NavigationMesh (un navmesh sur 5 km² demande un baking dédié).
-## Le PNJ marche en ligne droite vers son objectif, suit le relief via WorldGen.height_at et évite
-## l'eau profonde. Les points de maison/travail sont choisis hors des bâtiments par VillageSpawner.
+## Déplacement : chaque lieu (village, camp, ruines, repaire…) a son NavigationMesh, construit à son chargement
+## par SiteManager._bake_navmesh. Dans (rayon du lieu + marge), le PNJ suit un chemin NavigationServer3D
+## (_nav_target_dir) qui contourne les bâtiments. Hors navmesh (routes entre lieux, poursuite loin du lieu) ou
+## tant que le bake n'est pas fini, il marche en ligne droite avec une navigation locale par rayons (_steer).
+## Le PNJ suit le relief via WorldGen.height_at et évite l'eau profonde. Si un PNJ reste bloqué plus de 5 s,
+## il passe en « fantôme » 1,5 s pour ne jamais rester coincé. Les points de maison/travail sont hors des bâtiments.
 ## LOD : loin du joueur, la simulation est ralentie (pas de rendu, téléportation sur l'horaire).
 
 const WALK_SPEED := 1.6
@@ -57,6 +60,22 @@ var _yaw := 0.0
 var _walk_phase := 0.0
 var _aggro := false
 var _shape: CollisionShape3D
+# --- évitement des obstacles (remplace un navmesh global)
+const LOOK_AHEAD := 1.1
+const AVOID_DIST := 70.0            # au-delà, pas de rayons (les colliders ne sont de toute façon pas chargés)
+var _dist_pl := 9999.0
+var _avoid_sign := 1.0
+var _stuck_t := 0.0
+var _ghost_t := 0.0
+var _steer_t := 0.0
+var _steer_in := Vector3.ZERO
+var _steer_out := Vector3.ZERO
+# --- chemin sur le navmesh du lieu
+var _site_root: Node3D = null
+var _path := PackedVector3Array()
+var _path_i := 1
+var _path_t := 0.0
+var _nav_goal := Vector3(1e9, 0.0, 1e9)
 
 
 func setup(data: Dictionary, new_site: String, home_pos: Vector3, work_pos: Vector3, social_pos: Vector3) -> void:
@@ -304,6 +323,7 @@ func _physics_process(delta: float) -> void:
 		for rp in NetManager.remote_targets():      # hôte : les autres joueurs comptent aussi
 			dist = minf(dist, rp.global_position.distance_to(global_position))
 
+	_dist_pl = dist
 	_update_anim_active(dist)
 	if dist > FAR_DIST:
 		# Hors de portée : invisible, on recale juste la position sur l'horaire (toutes les 2 s)
@@ -487,6 +507,13 @@ func _move_toward(target: Vector3, speed: float, dt: float) -> void:
 	if dist < 0.05:
 		return
 	dir /= dist
+	var nd := _nav_target_dir(target, dt)
+	if nd != Vector3.ZERO:
+		dir = nd
+	dir = _steer(dir, speed * dt, dt)
+	if dir == Vector3.ZERO:
+		_state = "idle"      # bloqué par un mur : on attend (puis mode fantôme si ça dure)
+		return
 	_move_speed = speed
 	var step := minf(speed * dt, dist)
 	var np := global_position + dir * step
@@ -498,6 +525,100 @@ func _move_toward(target: Vector3, speed: float, dt: float) -> void:
 	global_position = np
 	_yaw = lerp_angle(_yaw, atan2(-dir.x, -dir.z), clampf(dt * 8.0, 0.0, 1.0))
 	_visual.rotation.y = _yaw
+
+
+## Direction vers le prochain point du chemin navmesh du lieu, ou Vector3.ZERO si le navmesh n'est pas
+## utilisable (pas prêt, PNJ ou cible hors du lieu, chemin introuvable, fin de chemin) : marche directe.
+func _nav_target_dir(target: Vector3, dt: float) -> Vector3:
+	if _dist_pl > AVOID_DIST or _ghost_t > 0.0:
+		return Vector3.ZERO
+	if _site_root == null or not is_instance_valid(_site_root):
+		var par := get_parent()
+		_site_root = par.get_parent() as Node3D if par != null else null
+		if _site_root == null:
+			return Vector3.ZERO
+	if not _site_root.get_meta("nav_ready", false):
+		return Vector3.ZERO
+	var rad := float(_site_root.get_meta("nav_radius", 0.0))
+	var c := _site_root.global_position
+	if Vector2(global_position.x - c.x, global_position.z - c.z).length() > rad \
+			or Vector2(target.x - c.x, target.z - c.z).length() > rad:
+		_path = PackedVector3Array()
+		return Vector3.ZERO
+	_path_t -= dt
+	if _path_t <= 0.0 or target.distance_to(_nav_goal) > 1.5:
+		_path_t = 0.5 if hostile else 1.5
+		_nav_goal = target
+		_path = NavigationServer3D.map_get_path(get_world_3d().navigation_map, global_position, target, true)
+		_path_i = 1
+	if _path.size() < 2:
+		return Vector3.ZERO
+	while _path_i < _path.size() - 1 and Vector2(_path[_path_i].x - global_position.x, _path[_path_i].z - global_position.z).length() < 0.6:
+		_path_i += 1
+	var d := _path[_path_i] - global_position
+	d.y = 0.0
+	if d.length() < 0.3:
+		return Vector3.ZERO
+	return d.normalized()
+
+
+## Premier obstacle « mur » (normale quasi horizontale) sur la couche monde, devant le PNJ.
+func _probe(dir: Vector3, reach: float) -> Dictionary:
+	var from := global_position + Vector3(0.0, 0.7, 0.0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * reach, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or float(hit["normal"].y) > 0.65:   # sol / pente : pas un obstacle
+		return {}
+	return hit
+
+
+## Direction réellement suivie : la direction voulue si elle est libre, sinon glissement le long du mur
+## ou contournement (±40°, ±80°). Vector3.ZERO si tout est bloqué.
+func _steer(dir: Vector3, step_len: float, dt: float) -> Vector3:
+	if _ghost_t > 0.0:
+		_ghost_t -= dt
+		return dir
+	if _dist_pl > AVOID_DIST:
+		return dir
+	# Résultat gardé 0,15 s tant que la direction voulue ne change presque pas (économise les rayons)
+	_steer_t -= dt
+	if _steer_t > 0.0 and dir.dot(_steer_in) > 0.95:
+		return _steer_out
+	_steer_t = 0.15
+	_steer_in = dir
+	var reach := maxf(LOOK_AHEAD, step_len + 0.5)
+	var out := dir
+	var hit := _probe(dir, reach)
+	if not hit.is_empty():
+		out = Vector3.ZERO
+		var n: Vector3 = hit["normal"]
+		n.y = 0.0
+		n = n.normalized()
+		var slide := dir - n * dir.dot(n)
+		slide.y = 0.0
+		if slide.length() > 0.25:
+			slide = slide.normalized()
+			if _probe(slide, reach).is_empty():
+				out = slide
+				_avoid_sign = 1.0 if dir.cross(slide).y > 0.0 else -1.0
+		if out == Vector3.ZERO:
+			for a in [0.7, -0.7, 1.4, -1.4]:
+				var ang: float = a * _avoid_sign
+				var c := dir.rotated(Vector3.UP, ang)
+				if _probe(c, reach).is_empty():
+					out = c
+					_avoid_sign = signf(ang)
+					break
+	if not hit.is_empty():
+		_stuck_t += 0.15
+	else:
+		_stuck_t = maxf(0.0, _stuck_t - 0.3)
+	if _stuck_t > 5.0:       # coincé : on traverse 1,5 s pour ne jamais rester bloqué
+		_stuck_t = 0.0
+		_ghost_t = 1.5
+		out = dir
+	_steer_out = out
+	return out
 
 
 func _animate(dt: float) -> void:

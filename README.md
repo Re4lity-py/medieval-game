@@ -146,6 +146,9 @@ Prologue *Les bandits des ruines* -> *Une lettre pour le château* -> I. *Les in
 ## Histoire principale : « Les Veilleurs de l'Aube » (ajout)
 5 quêtes principales (★, en or dans le journal) racontent le réveil et la chute du Roi Pâle de Vaelmor ; les 17 quêtes de « Le Corbeau d'Aldermere » sont désormais des **quêtes secondaires**. Onze cinématiques (caméra, sous-titres, fondus, lumière, météo) accompagnent l'histoire : Espace / Entrée / clic = suivant, Échap = passer ; désactivées en ligne. Détails, lore et ajout de scènes : `docs/HISTOIRE.md`. Ce contenu n'a pas pu être testé dans Godot lors de sa rédaction.
 
+### Navigation des PNJ (ajout)
+Chaque lieu (villages, château, camps, ruines, repaires, fermes…) a son **NavigationMesh**, construit en tâche de fond au chargement du lieu (`SiteManager._bake_navmesh` : sol = relief du terrain, obstacles = colliders statiques du lieu). Les PNJ suivent des chemins sur ce navmesh (`Npc._nav_target_dir`) et contournent les bâtiments. Hors navmesh (routes entre lieux) ou avant la fin du bake, ils utilisent une navigation locale par rayons (`Npc._steer`). Un PNJ bloqué plus de 5 s traverse 1,5 s pour ne jamais rester coincé.
+
 ## Menu, minage et forge
 
 - **Menu à onglets** (`GameMenu`) : *Carte* (M / Verr. Maj.), *Quêtes* (J), *Inventaire* (I / Tab). La même touche referme, une autre change d'onglet. L'onglet Quêtes liste les quêtes **actives** (étapes, bouton suivre / masquer dans le HUD), **disponibles** (qui les propose et où) et **terminées**.
