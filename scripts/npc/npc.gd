@@ -2,11 +2,12 @@ class_name Npc
 extends CharacterBody3D
 ## PNJ : routine horaire (maison / travail / sociabilité), dialogue, marchand, ou bandit hostile.
 ##
-## Déplacement : pas de NavigationMesh global (un navmesh sur 5 km² de monde généré par morceaux ne peut pas
-## être « baké » d'avance). À la place, navigation locale : le PNJ marche vers son objectif, suit le relief via
-## WorldGen.height_at, évite l'eau profonde, et contourne les murs/obstacles détectés par des rayons physiques
-## (couche 1) devant lui (voir _steer). Si un PNJ reste bloqué plus de 5 s, il passe en « fantôme » 1,5 s
-## pour ne jamais rester coincé définitivement. Les points de maison/travail sont choisis hors des bâtiments.
+## Déplacement : chaque lieu (village, camp, ruines, repaire…) a son NavigationMesh, construit à son chargement
+## par SiteManager._bake_navmesh. Dans (rayon du lieu + marge), le PNJ suit un chemin NavigationServer3D
+## (_nav_target_dir) qui contourne les bâtiments. Hors navmesh (routes entre lieux, poursuite loin du lieu) ou
+## tant que le bake n'est pas fini, il marche en ligne droite avec une navigation locale par rayons (_steer).
+## Le PNJ suit le relief via WorldGen.height_at et évite l'eau profonde. Si un PNJ reste bloqué plus de 5 s,
+## il passe en « fantôme » 1,5 s pour ne jamais rester coincé. Les points de maison/travail sont hors des bâtiments.
 ## LOD : loin du joueur, la simulation est ralentie (pas de rendu, téléportation sur l'horaire).
 
 const WALK_SPEED := 1.6
@@ -69,6 +70,12 @@ var _ghost_t := 0.0
 var _steer_t := 0.0
 var _steer_in := Vector3.ZERO
 var _steer_out := Vector3.ZERO
+# --- chemin sur le navmesh du lieu
+var _site_root: Node3D = null
+var _path := PackedVector3Array()
+var _path_i := 1
+var _path_t := 0.0
+var _nav_goal := Vector3(1e9, 0.0, 1e9)
 
 
 func setup(data: Dictionary, new_site: String, home_pos: Vector3, work_pos: Vector3, social_pos: Vector3) -> void:
@@ -500,6 +507,9 @@ func _move_toward(target: Vector3, speed: float, dt: float) -> void:
 	if dist < 0.05:
 		return
 	dir /= dist
+	var nd := _nav_target_dir(target, dt)
+	if nd != Vector3.ZERO:
+		dir = nd
 	dir = _steer(dir, speed * dt, dt)
 	if dir == Vector3.ZERO:
 		_state = "idle"      # bloqué par un mur : on attend (puis mode fantôme si ça dure)
@@ -515,6 +525,41 @@ func _move_toward(target: Vector3, speed: float, dt: float) -> void:
 	global_position = np
 	_yaw = lerp_angle(_yaw, atan2(-dir.x, -dir.z), clampf(dt * 8.0, 0.0, 1.0))
 	_visual.rotation.y = _yaw
+
+
+## Direction vers le prochain point du chemin navmesh du lieu, ou Vector3.ZERO si le navmesh n'est pas
+## utilisable (pas prêt, PNJ ou cible hors du lieu, chemin introuvable, fin de chemin) : marche directe.
+func _nav_target_dir(target: Vector3, dt: float) -> Vector3:
+	if _dist_pl > AVOID_DIST or _ghost_t > 0.0:
+		return Vector3.ZERO
+	if _site_root == null or not is_instance_valid(_site_root):
+		var par := get_parent()
+		_site_root = par.get_parent() as Node3D if par != null else null
+		if _site_root == null:
+			return Vector3.ZERO
+	if not _site_root.get_meta("nav_ready", false):
+		return Vector3.ZERO
+	var rad := float(_site_root.get_meta("nav_radius", 0.0))
+	var c := _site_root.global_position
+	if Vector2(global_position.x - c.x, global_position.z - c.z).length() > rad \
+			or Vector2(target.x - c.x, target.z - c.z).length() > rad:
+		_path = PackedVector3Array()
+		return Vector3.ZERO
+	_path_t -= dt
+	if _path_t <= 0.0 or target.distance_to(_nav_goal) > 1.5:
+		_path_t = 0.5 if hostile else 1.5
+		_nav_goal = target
+		_path = NavigationServer3D.map_get_path(get_world_3d().navigation_map, global_position, target, true)
+		_path_i = 1
+	if _path.size() < 2:
+		return Vector3.ZERO
+	while _path_i < _path.size() - 1 and Vector2(_path[_path_i].x - global_position.x, _path[_path_i].z - global_position.z).length() < 0.6:
+		_path_i += 1
+	var d := _path[_path_i] - global_position
+	d.y = 0.0
+	if d.length() < 0.3:
+		return Vector3.ZERO
+	return d.normalized()
 
 
 ## Premier obstacle « mur » (normale quasi horizontale) sur la couche monde, devant le PNJ.
