@@ -143,6 +143,9 @@ Prologue *Les bandits des ruines* -> *Une lettre pour le château* -> I. *Les in
 - Dialogues : constructeur générique (`DialogueDB.GIVERS` : offre / rappel / remise de quête par PNJ), actions combinables (`set_flag`, `give_gold`, `give_item`, `reveal_poi`, séparées par `|`).
 - Ajouter une quête : l'écrire dans `QuestDB._build`, l'ajouter à `GIVERS` du PNJ concerné (et à `PICKUP_DEFS` s'il y a des objets). Les lieux de l'intrigue s'adaptent à la graine du monde (repères de repli sur les ruines).
 
+## Histoire principale : « Les Veilleurs de l'Aube » (ajout)
+5 quêtes principales (★, en or dans le journal) racontent le réveil et la chute du Roi Pâle de Vaelmor ; les 17 quêtes de « Le Corbeau d'Aldermere » sont désormais des **quêtes secondaires**. Onze cinématiques (caméra, sous-titres, fondus, lumière, météo) accompagnent l'histoire : Espace / Entrée / clic = suivant, Échap = passer ; désactivées en ligne. Détails, lore et ajout de scènes : `docs/HISTOIRE.md`. Ce contenu n'a pas pu être testé dans Godot lors de sa rédaction.
+
 ## Menu, minage et forge
 
 - **Menu à onglets** (`GameMenu`) : *Carte* (M / Verr. Maj.), *Quêtes* (J), *Inventaire* (I / Tab). La même touche referme, une autre change d'onglet. L'onglet Quêtes liste les quêtes **actives** (étapes, bouton suivre / masquer dans le HUD), **disponibles** (qui les propose et où) et **terminées**.

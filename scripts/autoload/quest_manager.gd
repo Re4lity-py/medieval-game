@@ -56,9 +56,16 @@ func start(quest_id: String) -> bool:
 	EventBus.quest_started.emit(quest_id)
 	if q.has("chapter"):
 		EventBus.notify.emit("— %s —" % q["chapter"], 6.0)
-	EventBus.notify.emit("Nouvelle quête : %s" % q.title, 4.0)
+	EventBus.notify.emit("%s : %s" % ["Nouvelle quête principale" if bool(q.get("main", false)) else "Nouvelle quête", q.title], 4.0)
+	_request_cinematic(String(q.get("cinematic_start", "")))
 	_enter_step(quest_id)
 	return true
+
+
+## Demande une cinématique (jouée par CinematicDirector, une seule fois par partie, après la fermeture des menus).
+func _request_cinematic(id: String) -> void:
+	if id != "":
+		EventBus.cinematic_requested.emit(id)
 
 
 func current_objective(quest_id: String) -> Dictionary:
@@ -86,7 +93,7 @@ func objective_text(quest_id: String) -> String:
 	return text
 
 
-## Quêtes affichées dans le HUD : jusqu'à 3 quêtes actives non masquées, intrigue principale d'abord.
+## Quêtes affichées dans le HUD : jusqu'à 3 quêtes actives non masquées, histoire principale d'abord.
 func tracked_ids() -> Array:
 	var ids: Array = []
 	for id in active.keys():
@@ -125,6 +132,9 @@ func objective_sites(quest_id: String) -> Array:
 	if obj.is_empty():
 		return out
 	var wg = GameState.worldgen
+	if obj.has("site") and obj.type != "goto":
+		out.append(String(obj.site))               # lieu fixé par la quête (histoire principale)
+		return out
 	match String(obj.type):
 		"goto":
 			out.append(String(obj.target))
@@ -177,8 +187,10 @@ func _advance(quest_id: String) -> void:
 	var take: Dictionary = done_obj.get("take_items", {})
 	for item_id in take.keys():
 		Inventory.remove(item_id, int(take[item_id]))
+	var cine := String(done_obj.get("cinematic", ""))     # cinématique liée à la fin de cet objectif
 	active[quest_id].step += 1
 	active[quest_id].progress = 0
+	_request_cinematic(cine)
 	if active[quest_id].step >= q.objectives.size():
 		_complete(quest_id)
 		return
@@ -232,6 +244,7 @@ func _complete(quest_id: String) -> void:
 	completed.append(quest_id)
 	EventBus.quest_completed.emit(quest_id)
 	EventBus.notify.emit("Quête terminée : %s (+%d or%s)" % [q.title, gold, extra_text], 5.0)
+	_request_cinematic(String(q.get("cinematic_end", "")))
 
 
 func _check_collect(quest_id: String) -> void:

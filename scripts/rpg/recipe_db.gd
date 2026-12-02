@@ -14,6 +14,9 @@ const RECIPES := [
 		"needs_flag": "forge_apprentice", "locked_hint": "Gareth t'apprendra à tremper l'acier (quête « Les premiers lingots »)."},
 	{"id": "plate", "out": "plate", "out_count": 1, "inputs": {"iron_ingot": 10, "coal": 6},
 		"needs_flag": "gareth_master", "locked_hint": "Gareth ne forge ceci que pour son meilleur client (quête « Le chef-d'œuvre de Gareth »)."},
+	{"id": "dawn_seal", "out": "dawn_seal", "out_count": 1,
+		"inputs": {"shard_oath": 1, "shard_vigil": 1, "shard_ormeval": 1, "iron_ingot": 2, "coal": 2},
+		"needs_flag": "seal_lore", "locked_hint": "Réunis les trois éclats du Sceau (histoire principale : « Le Sceau de l'Aube »)."},
 ]
 
 

@@ -23,6 +23,8 @@ signal dialogue_requested(npc: Node)
 signal shop_requested(npc: Node)
 signal forge_requested(npc: Node)
 signal item_crafted(item_id: String, count: int)
+signal cinematic_requested(cinematic_id: String)    # demandée par les quêtes (voir CinematicDirector / CinematicDB)
+signal cinematic_finished(cinematic_id: String)
 
 # --- Temps / météo ---
 signal hour_changed(hour: float)

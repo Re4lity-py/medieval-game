@@ -10,11 +10,17 @@ extends RefCounted
 ## Champs facultatifs d'une quête :
 ##   requires : quêtes à avoir terminées avant de pouvoir la prendre
 ##   chapter  : intitulé de chapitre affiché au démarrage (intrigue principale)
-##   main     : vrai pour l'intrigue principale (affichée en premier dans le HUD)
+##   main     : vrai pour l'HISTOIRE PRINCIPALE « Les Veilleurs de l'Aube » (affichée en premier partout) ;
+##              toutes les autres quêtes (dont l'arc du Corbeau) sont des quêtes SECONDAIRES
+##   cinematic_start / cinematic_end : id d'une cinématique (CinematicDB) jouée au début / à la fin de la quête
+##   Un objectif peut aussi avoir "cinematic" (jouée quand il est validé) et "site" (lieu marqué sur la carte)
 ##   start_items / rewards{gold, items, take_items, flag, max_hp} / rewards_by_flag{flag: {gold, items}}
 ## Un objectif peut avoir "take_items" (retirés à la validation de l'étape).
 ##
-## L'INTRIGUE PRINCIPALE « Le Corbeau d'Aldermere » :
+## HISTOIRE PRINCIPALE « Les Veilleurs de l'Aube » (voir docs/HISTOIRE.md) :
+##   main_1 -> main_2 -> main_3 -> main_4 -> main_5
+##
+## QUÊTES SECONDAIRES, dont l'arc « Le Corbeau d'Aldermere » :
 ##   bandits -> letter -> raven_insignias -> raven_whispers -> raven_ledger -> raven_confront -> raven_end
 
 static var _quests: Dictionary = {}
@@ -27,6 +33,9 @@ const PICKUP_DEFS := [
 	{"id": "ore", "item": "iron_ore", "name": "Minerai de fer", "quest": "iron_ore", "sites": ["ruins_1", "ruins_1", "ruins_2", "ruins_3"], "model": "ore"},
 	{"id": "moon", "item": "moonflower", "name": "Fleur de lune", "quest": "moonflower", "sites": ["@stones", "@stones"], "model": "flower", "night": true},
 	{"id": "ledger", "item": "bandit_ledger", "name": "Registre du Corbeau", "quest": "raven_ledger", "sites": ["@ledger"], "model": "book"},
+	# Éclats du Sceau de l'Aube (histoire principale). "at" : position locale (x, z) dans les ruines antiques.
+	{"id": "shard1", "item": "shard_oath", "name": "Éclat du Serment", "quest": "main_2", "sites": ["@ancient2"], "model": "shard", "at": Vector2(0.0, -3.0)},
+	{"id": "shard2", "item": "shard_vigil", "name": "Éclat de la Veille", "quest": "main_3", "sites": ["@ancient1"], "model": "shard", "night": true, "at": Vector2(2.4, -1.8)},
 ]
 
 
@@ -85,6 +94,32 @@ static func chief_camp() -> String:
 	return "poi_bandits_1" if _site_exists("poi_bandits_1") else "ruins_3"
 
 
+## Lieux de l'histoire principale (idx 0 = Temple d'Ormeval, 1 = Tour du Veilleur, 2 = Chapelle des Lames).
+## Repli sur des ruines si la graine du monde n'a pas pu placer le lieu.
+static func ancient_site(idx: int) -> String:
+	var id := "poi_ancient_%d" % idx
+	if _site_exists(id):
+		return id
+	return ["ruins_3", "ruins_2", "ruins_3"][clampi(idx, 0, 2)]
+
+
+## Cercle de pierres où commence l'histoire principale.
+static func main_stones() -> String:
+	if _site_exists("poi_stones_0"):
+		return "poi_stones_0"
+	var l := pois_of("poi_stones_")
+	return String(l[0]) if not l.is_empty() else "ravenhollow"
+
+
+## Ids des quêtes principales, dans l'ordre de l'histoire.
+static func main_ids() -> Array:
+	return ["main_1", "main_2", "main_3", "main_4", "main_5"]
+
+
+static func is_main(id: String) -> bool:
+	return bool(get_quest(id).get("main", false))
+
+
 static func _resolve_sites(tokens: Array) -> Array:
 	var out: Array = []
 	for t in tokens:
@@ -124,9 +159,80 @@ static func _build() -> void:
 	var camp_l := ledger_camp()
 	var camp_c := chief_camp()
 
-	# ============================== INTRIGUE PRINCIPALE ==============================
+	# ============================== HISTOIRE PRINCIPALE : LES VEILLEURS DE L'AUBE ==============================
+	var stones := main_stones()
+	var chapel := ancient_site(2)
+	var tower := ancient_site(1)
+	var temple := ancient_site(0)
+	_quests["main_1"] = {
+		"title": "Le matin sans oiseaux", "main": true, "chapter": "Acte I — Le matin sans oiseaux",
+		"summary": "Depuis trois nuits, les pierres dressées chantent plus fort que de coutume, et ce matin les oiseaux se sont tus. Aldric, l'ancien d'Aldermere, te demande d'aller écouter ce que disent les pierres.",
+		"objectives": [
+			{"type": "goto", "target": stones, "text": "Se rendre au cercle de pierres : %s" % site_name(stones), "cinematic": "stones_vision"},
+			{"type": "talk", "target": "monk_anselme", "text": "Retrouver frère Anselme, à Stonefield"},
+		],
+		"turn_in_text": "Les pierres m'ont parlé. Elles m'ont envoyé vers vous.",
+		"rewards": {"gold": 100, "items": {"healing_potion": 2}, "max_hp": 10, "flag": "main_1_done"},
+		"cinematic_end": "chronique_vaelmor",
+	}
+	_quests["main_2"] = {
+		"title": "L'Éclat du Serment", "main": true, "chapter": "Acte II — Ce que la pierre n'oublie",
+		"requires": ["main_1"],
+		"summary": "Le Sceau de l'Aube, qui retient le Roi Sans Aube sous Vaelmor, est brisé en trois éclats. Les Cendrés, une secte née du deuil, ont déjà atteint le premier : la Chapelle des Lames oubliées.",
+		"objectives": [
+			{"type": "goto", "target": chapel, "text": "Gagner la chapelle : %s" % site_name(chapel), "cinematic": "chapelle_cendres"},
+			{"type": "kill", "target": "ash", "count": 2, "text": "Abattre les Cendrés qui profanent la chapelle", "site": chapel},
+			{"type": "collect", "target": "shard_oath", "count": 1, "text": "Prendre l'Éclat du Serment dans la nef", "site": chapel},
+			{"type": "talk", "target": "monk_anselme", "text": "Montrer l'éclat à frère Anselme, à Stonefield"},
+		],
+		"turn_in_text": "Voici l'Éclat du Serment.",
+		"rewards": {"gold": 150, "items": {"healing_potion": 2, "arrow": 20}, "flag": "main_2_done"},
+	}
+	_quests["main_3"] = {
+		"title": "L'Éclat de la Veille", "main": true, "chapter": "Acte III — La veille de la tour",
+		"requires": ["main_2"],
+		"summary": "La Chronique de Vaelmor, gardée au château par l'intendant Edmund, situe le deuxième éclat dans la Tour du Veilleur. Il ne se montre que dans le noir, « quand la veille est seule ».",
+		"objectives": [
+			{"type": "goto", "target": tower, "text": "Gagner la tour : %s" % site_name(tower), "cinematic": "tour_veille"},
+			{"type": "kill", "target": "ash", "count": 3, "text": "Chasser les Cendrés de la tour", "site": tower},
+			{"type": "collect", "target": "shard_vigil", "count": 1, "text": "Au cœur de la tour : l'Éclat de la Veille (visible la nuit seulement)", "site": tower},
+			{"type": "talk", "target": "steward_edmund", "text": "Apporter l'éclat à Edmund, au château"},
+		],
+		"turn_in_text": "J'ai l'Éclat de la Veille.",
+		"rewards": {"gold": 200, "items": {"mail": 1, "healing_potion": 2}, "flag": "main_3_done"},
+	}
+	_quests["main_4"] = {
+		"title": "Le Sceau de l'Aube", "main": true, "chapter": "Acte IV — Cendres et fer",
+		"requires": ["main_3"],
+		"summary": "Le dernier éclat est entre les mains de Vorgane, la Voix des Cendres, dans le temple où le roi a signé son pacte. Une fois les trois éclats réunis, la forge de Gareth pourra reforger le Sceau.",
+		"objectives": [
+			{"type": "goto", "target": temple, "text": "Gagner le temple : %s" % site_name(temple), "cinematic": "temple_vorgane"},
+			{"type": "kill", "target": "ash_priest", "count": 1, "text": "Vaincre Vorgane, la Voix des Cendres", "site": temple},
+			{"type": "collect", "target": "shard_ormeval", "count": 1, "text": "Ramasser l'Éclat de l'Aube", "site": temple},
+			{"type": "craft", "target": "dawn_seal", "count": 1, "text": "Reforger le Sceau à la forge de Gareth (2 lingots de fer, 2 charbons)", "cinematic": "sceau_forge", "site": "castle"},
+			{"type": "talk", "target": "monk_anselme", "text": "Porter le Sceau à frère Anselme, à Stonefield"},
+		],
+		"turn_in_text": "Le Sceau de l'Aube est reforgé.",
+		"rewards": {"gold": 250, "items": {"healing_potion": 3, "sword_knight": 1}, "flag": "pale_king_risen"},
+		"cinematic_end": "roi_eveil",
+	}
+	_quests["main_5"] = {
+		"title": "L'Aube sur Vaelmor", "main": true, "chapter": "Acte V — Le Roi Sans Aube",
+		"requires": ["main_4"],
+		"summary": "Le Roi Sans Aube s'est éveillé. Pour le sceller de nouveau, il faut le vaincre dans sa capitale en ruine, puis presser le Sceau sur sa poitrine. Les Veilleurs ne savaient rien faire d'autre.",
+		"objectives": [
+			{"type": "goto", "target": "ruins_1", "text": "Gagner les ruines de Vaelmor, à l'ouest", "cinematic": "vaelmor_arrivee"},
+			{"type": "kill", "target": "pale_king", "count": 1, "text": "Affronter Aldémar, le Roi Sans Aube", "site": "ruins_1", "cinematic": "roi_chute"},
+			{"type": "talk", "target": "elder_aldric", "text": "Retourner à Aldermere, auprès d'Aldric"},
+		],
+		"turn_in_text": "Le Roi Sans Aube est scellé. L'aube est revenue.",
+		"rewards": {"gold": 600, "items": {"plate": 1, "healing_potion": 5}, "take_items": {"dawn_seal": 1}, "max_hp": 30, "flag": "main_5_done"},
+		"cinematic_end": "epilogue",
+	}
+
+	# ============================== QUÊTES SECONDAIRES : LE CORBEAU D'ALDERMERE ==============================
 	_quests["bandits"] = {
-		"title": "Les bandits des ruines", "main": true, "chapter": "Prologue — Les routes ne sont plus sûres",
+		"title": "Les bandits des ruines", "chapter": "Le Corbeau d'Aldermere — Prologue",
 		"summary": "Aldric, l'ancien d'Aldermere, veut que les routes soient sûres. Des bandits se cachent dans les ruines à l'ouest.",
 		"objectives": [
 			{"type": "kill", "target": "bandit", "count": 4, "text": "Éliminer les bandits des ruines"},
@@ -136,7 +242,7 @@ static func _build() -> void:
 		"rewards": {"gold": 120, "items": {"healing_potion": 2}, "flag": "bandits_done"},
 	}
 	_quests["letter"] = {
-		"title": "Une lettre pour le château", "main": true, "requires": ["bandits"],
+		"title": "Une lettre pour le château", "requires": ["bandits"],
 		"summary": "Aldric te confie une lettre scellée pour l'intendant du château, à l'est de la rivière.",
 		"start_items": {"sealed_letter": 1},
 		"objectives": [
@@ -146,7 +252,7 @@ static func _build() -> void:
 		"rewards": {"gold": 80, "items": {"sword_iron": 1}, "take_items": {"sealed_letter": 1}},
 	}
 	_quests["raven_insignias"] = {
-		"title": "Les insignes du Corbeau", "main": true, "chapter": "Chapitre I — Un oiseau noir",
+		"title": "Les insignes du Corbeau", "chapter": "Le Corbeau d'Aldermere — I — Un oiseau noir",
 		"requires": ["letter"],
 		"summary": "La lettre d'Aldric parlait de brigands marqués d'un corbeau noir. L'intendant Edmund veut des preuves : trois insignes pris sur des bandits.",
 		"objectives": [
@@ -156,7 +262,7 @@ static func _build() -> void:
 		"rewards": {"gold": 100, "items": {"healing_potion": 2}, "take_items": {"bandit_insignia": 3}, "flag": "raven_known"},
 	}
 	_quests["raven_whispers"] = {
-		"title": "Murmures à Ravenhollow", "main": true, "chapter": "Chapitre II — Ce que disent les bois",
+		"title": "Murmures à Ravenhollow", "chapter": "Le Corbeau d'Aldermere — II — Ce que disent les bois",
 		"requires": ["raven_insignias"],
 		"summary": "Edmund soupçonne que les Corbeaux ont des complices. Wulf, le chasseur de Ravenhollow, surveille les bois du nord-ouest.",
 		"objectives": [
@@ -166,7 +272,7 @@ static func _build() -> void:
 		"rewards": {"gold": 60},
 	}
 	_quests["raven_ledger"] = {
-		"title": "Le registre du Corbeau", "main": true, "chapter": "Chapitre III — Les comptes du Corbeau",
+		"title": "Le registre du Corbeau", "chapter": "Le Corbeau d'Aldermere — III — Les comptes du Corbeau",
 		"requires": ["raven_whispers"],
 		"summary": "Wulf a vu des cavaliers aux couleurs du château rencontrer les Corbeaux. Leurs comptes sont gardés dans un repaire des bois.",
 		"objectives": [
@@ -178,7 +284,7 @@ static func _build() -> void:
 		"rewards": {"gold": 150, "items": {"bow_hunter": 1, "arrow": 30}, "flag": "raven_ledger_found"},
 	}
 	_quests["raven_confront"] = {
-		"title": "Trahison au château", "main": true, "chapter": "Chapitre IV — Le sceau du seigneur",
+		"title": "Trahison au château", "chapter": "Le Corbeau d'Aldermere — IV — Le sceau du seigneur",
 		"requires": ["raven_ledger"],
 		"summary": "Le registre porte une initiale, « R. », et l'empreinte d'un sceau que seul le château utilise. Edmund n'ose pas accuser son seigneur : à toi de lui parler.",
 		"objectives": [
@@ -187,7 +293,7 @@ static func _build() -> void:
 		"rewards": {"gold": 80},
 	}
 	_quests["raven_end"] = {
-		"title": "La chute du Corbeau", "main": true, "chapter": "Chapitre V — Le dernier vol",
+		"title": "La chute du Corbeau", "chapter": "Le Corbeau d'Aldermere — V — Le dernier vol",
 		"requires": ["raven_confront"],
 		"summary": "Le Corbeau est Aubert, le frère cadet de Roderick. Il se terre dans son repaire, entouré de ses hommes.",
 		"objectives": [
