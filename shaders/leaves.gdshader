@@ -5,12 +5,16 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_disabled;
 
 global uniform float wind_strength;
+global uniform vec3 season_foliage;     // teinte saisonnière (SeasonManager)
+global uniform float season_snow;       // couverture de neige 0..1
+global uniform float season_leafdrop;   // chute des feuilles 0..1 (arbres caducs seulement)
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float alpha_cut = 0.5;
 uniform float sway_height = 6.0;   // hauteur de référence (m, espace objet)
-uniform float sway_amount = 1.0;   // 0 = rigide (buissons bas : mettre une petite valeur)
+uniform float sway_amount = 1.0;
+uniform float deciduous = 0.0;     // 1 = arbre à feuilles caduques (perd ses feuilles en automne / hiver)   // 0 = rigide (buissons bas : mettre une petite valeur)
 
 varying float hgt;
 varying float zone;
@@ -26,9 +30,16 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(albedo_tex, UV);
-	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
+	float h = fract(sin(dot(floor(UV * 23.0) + vec2(zone * 91.0), vec2(12.9898, 78.233))) * 43758.5453);
+	float alpha_thr = alpha_cut;
+	if (deciduous > 0.5 && h < season_leafdrop) {
+		alpha_thr = 2.0;   // feuille tombée
+	}
+	ALPHA_SCISSOR_THRESHOLD = alpha_thr;
 	ALPHA = t.a;
 	vec3 c = t.rgb * tint * (0.82 + zone * 0.34);
+	c *= mix(vec3(1.0), season_foliage, deciduous);
+	c = mix(c, vec3(0.82, 0.88, 0.95), season_snow * 0.55 * (1.0 - 0.5 * deciduous));
 	c *= 0.7 + 0.3 * hgt;   // base des arbres un peu plus sombre (fausse occlusion)
 	ALBEDO = c;
 	ROUGHNESS = 0.8;

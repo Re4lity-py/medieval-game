@@ -69,12 +69,14 @@ func use(id: String) -> bool:
 			var player: PlayerController = GameState.player as PlayerController
 			if player == null or not ("health" in player):
 				return false
-			if player.health.current >= player.health.max_health:
+			if player.health.current >= player.health.max_health and it.buff == "":
 				EventBus.notify.emit("Vous êtes déjà en pleine forme.", 2.0)
 				return false
 			player.health.heal(it.heal)
 			remove(id, 1)
 			EventBus.notify.emit("%s : +%d PV" % [it.display_name, int(it.heal)], 2.0)
+			if it.buff != "":
+				Buffs.apply(it.buff, it.buff_time)
 			return true
 		ItemData.Type.WEAPON:
 			equipped["melee"] = id
@@ -95,7 +97,7 @@ func unequip(slot: String) -> void:
 
 
 func use_best_potion() -> void:
-	for id in ["healing_potion", "cheese", "bread", "apple"]:
+	for id in ["healing_potion", "vegetable_soup", "cheese", "bread", "apple"]:
 		if has(id) and use(id):
 			return
 
@@ -103,12 +105,12 @@ func use_best_potion() -> void:
 func melee_damage() -> float:
 	var it := ItemDB.get_item(equipped["melee"])
 	# Épée : +10 % de dégâts ; à mains nues : 5
-	return it.damage * SWORD_DAMAGE_BONUS if it != null else 5.0
+	return (it.damage * SWORD_DAMAGE_BONUS if it != null else 5.0) * Buffs.damage_mult()
 
 
 func ranged_damage() -> float:
 	var it := ItemDB.get_item(equipped["ranged"])
-	return it.damage if it != null else 0.0
+	return (it.damage if it != null else 0.0) * Buffs.damage_mult()
 
 
 func defense() -> float:

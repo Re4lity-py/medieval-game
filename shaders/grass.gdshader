@@ -4,6 +4,8 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_disabled;
 
 global uniform float wind_strength;
+global uniform vec3 season_grass;
+global uniform float season_snow;
 
 uniform vec3 color_base : source_color = vec3(0.09, 0.20, 0.05);
 uniform vec3 color_tip : source_color = vec3(0.42, 0.58, 0.17);
@@ -30,6 +32,8 @@ void fragment() {
 		vec3 flower = tint > 0.985 ? vec3(0.95, 0.85, 0.25) : (tint > 0.97 ? vec3(0.92, 0.92, 0.95) : vec3(0.6, 0.4, 0.8));
 		c = mix(c, flower, smoothstep(0.8, 0.95, h));
 	}
+	c *= season_grass;
+	c = mix(c, vec3(0.88, 0.92, 0.97), season_snow * 0.85);
 	ALBEDO = c;
 	ROUGHNESS = 0.9;
 	BACKLIGHT = c * vec3(0.5, 0.7, 0.25) * 0.5;

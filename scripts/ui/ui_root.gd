@@ -14,6 +14,7 @@ var map: MapPanel                 # page « Carte » du menu
 var dialogue: DialoguePanel
 var shop: ShopPanel
 var forge: ForgePanel
+var kitchen: ForgePanel           # cuisine (V1.4)
 var horse_panel: HorsePanel
 var controls: ControlsPanel
 var pause: PauseMenu
@@ -38,13 +39,15 @@ func _ready() -> void:
 	dialogue = DialoguePanel.new()
 	shop = ShopPanel.new()
 	forge = ForgePanel.new()
+	kitchen = ForgePanel.new()
+	kitchen.station = "kitchen"
 	horse_panel = HorsePanel.new()
 	controls = ControlsPanel.new()
 	pause = PauseMenu.new()
 	invite_panel = InvitePanel.new()
 	join_panel = JoinPanel.new()
 	overlays = Overlays.new()
-	for c in [hud, menu, dialogue, shop, forge, horse_panel, pause, controls, invite_panel, join_panel, overlays]:
+	for c in [hud, menu, dialogue, shop, forge, kitchen, horse_panel, pause, controls, invite_panel, join_panel, overlays]:
 		root.add_child(c)
 	root.add_child(NetHud.new())     # liste des joueurs (visible seulement en ligne)
 	root.add_child(ChatBox.new())    # chat (T / Entrée)
@@ -80,7 +83,7 @@ func _on_ui_state(open: bool) -> void:
 
 
 func _any_modal_open() -> bool:
-	return dialogue.is_open or shop.is_open or forge.is_open or horse_panel.is_open or controls.is_open or pause.is_open or invite_panel.is_open or join_panel.is_open or menu.is_open
+	return dialogue.is_open or shop.is_open or forge.is_open or kitchen.is_open or horse_panel.is_open or controls.is_open or pause.is_open or invite_panel.is_open or join_panel.is_open or menu.is_open
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -96,6 +99,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			shop.close()
 		elif forge.is_open:
 			forge.close()
+		elif kitchen.is_open:
+			kitchen.close()
 		elif horse_panel.is_open:
 			horse_panel.close()
 		elif menu.is_open:

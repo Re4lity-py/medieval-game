@@ -9,13 +9,15 @@ var _craft_btn: Button
 var _info: Label
 var _recipes: Array = []
 var _selected := -1
+## « forge » (Gareth) ou « kitchen » (cuisine, V1.4) : à définir avant add_child().
+var station := "forge"
 
 
 func _ready() -> void:
 	center_with_size(Vector2(720, 440))
 	var root := VBoxContainer.new()
 	add_child(root)
-	root.add_child(UIStyle.label("Forge de Gareth", 24, UIStyle.GOLD))
+	root.add_child(UIStyle.label("Forge de Gareth" if station == "forge" else "Cuisine", 24, UIStyle.GOLD))
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 10)
@@ -33,7 +35,7 @@ func _ready() -> void:
 	_detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail.custom_minimum_size = Vector2(360, 230)
 	right.add_child(_detail)
-	_craft_btn = UIStyle.button("Forger", 140)
+	_craft_btn = UIStyle.button("Forger" if station == "forge" else "Cuisiner", 140)
 	_craft_btn.pressed.connect(_on_craft)
 	right.add_child(_craft_btn)
 	_info = UIStyle.label("", 14, Color(0.85, 0.85, 0.7))
@@ -42,7 +44,10 @@ func _ready() -> void:
 	close_btn.pressed.connect(close)
 	root.add_child(close_btn)
 
-	EventBus.forge_requested.connect(_on_forge_requested)
+	if station == "forge":
+		EventBus.forge_requested.connect(_on_forge_requested)
+	else:
+		EventBus.cooking_requested.connect(_on_forge_requested)
 	EventBus.inventory_changed.connect(refresh)
 
 
@@ -55,7 +60,7 @@ func _on_forge_requested(_npc: Node) -> void:
 
 
 func _on_open() -> void:
-	_info.text = "Les ingrédients sont consommés. Double-clic : forger."
+	_info.text = "Les ingrédients sont consommés. Double-clic : %s." % ("forger" if station == "forge" else "cuisiner")
 	_selected = -1
 	refresh()
 
@@ -65,7 +70,7 @@ func refresh() -> void:
 		return
 	var keep := _selected
 	_list.clear()
-	_recipes = RecipeDB.all()
+	_recipes = RecipeDB.for_station(station)
 	for r in _recipes:
 		var it := ItemDB.get_item(String(r["out"]))
 		var n := int(r["out_count"])
@@ -81,7 +86,7 @@ func refresh() -> void:
 		_list.select(keep)
 		_on_selected(keep)
 	else:
-		_detail.text = "[i]Choisis ce que tu veux forger.[/i]"
+		_detail.text = "[i]Choisis ce que tu veux %s.[/i]" % ("forger" if station == "forge" else "cuisiner")
 		_craft_btn.disabled = true
 
 
@@ -94,6 +99,10 @@ func _on_selected(index: int) -> void:
 		t += "Dégâts : %d\n" % int(it.damage)
 	if it.defense > 0.0:
 		t += "Défense : %d\n" % int(it.defense)
+	if it.type == ItemData.Type.CONSUMABLE and it.heal > 0.0:
+		t += "Soin : %d PV\n" % int(it.heal)
+	if it.buff != "":
+		t += "Effet : %s (%d s)\n" % [Buffs.NAMES.get(it.buff, it.buff), int(it.buff_time)]
 	t += "\n[b]Nécessite :[/b]\n"
 	for id in r["inputs"].keys():
 		var need := int(r["inputs"][id])
@@ -112,8 +121,9 @@ func _on_craft() -> void:
 	var r: Dictionary = _recipes[_selected]
 	if RecipeDB.craft(r):
 		var it := ItemDB.get_item(String(r["out"]))
-		_info.text = "Forgé : %s" % it.display_name
-		EventBus.notify.emit("Forgé : %s" % it.display_name, 3.0)
+		var verb := "Forgé" if station == "forge" else "Cuisiné"
+		_info.text = "%s : %s" % [verb, it.display_name]
+		EventBus.notify.emit("%s : %s" % [verb, it.display_name], 3.0)
 		AudioManager.play("hit")
 	else:
 		_info.text = "Il manque des ingrédients."

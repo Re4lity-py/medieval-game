@@ -310,7 +310,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_stamina_delay -= delta
 		if _stamina_delay <= 0.0:
-			stamina = minf(max_stamina, stamina + 14.0 * delta)
+			stamina = minf(max_stamina, stamina + 14.0 * delta * Buffs.stamina_mult())
 
 	# Accélération horizontale
 	var accel := ACCEL if is_on_floor() else AIR_ACCEL

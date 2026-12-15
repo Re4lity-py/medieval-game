@@ -84,8 +84,10 @@ func _process(delta: float) -> void:
 	_set_loop("wind", lerpf(-30.0, -6.0, WeatherManager.wind))
 	_set_loop("rain", lerpf(-40.0, -4.0, WeatherManager.rain) if WeatherManager.rain > 0.03 else -80.0)
 	var night := WorldClock.is_night()
-	_set_loop("crickets", -12.0 if night else -80.0)
-	_set_loop("birds", -14.0 if (not night and WeatherManager.rain < 0.1) else -80.0)
+	var warm := SeasonManager.season == SeasonManager.Season.SUMMER or SeasonManager.season == SeasonManager.Season.SPRING
+	_set_loop("crickets", -12.0 if (night and warm) else -80.0)
+	var bird_db := -11.0 if SeasonManager.season == SeasonManager.Season.SPRING else (-24.0 if SeasonManager.season == SeasonManager.Season.WINTER else -14.0)
+	_set_loop("birds", bird_db if (not night and WeatherManager.rain < 0.1 and WeatherManager.snow < 0.1) else -80.0)
 	play_music("night" if night else "day")
 
 

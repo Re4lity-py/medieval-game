@@ -144,6 +144,9 @@ func _ready() -> void:
 	_yaw = randf() * TAU
 	if not hostile:
 		add_to_group("interactable")
+		var life := NpcLife.new()
+		life.setup(self)
+		add_child(life)
 	global_position = _scheduled_target()
 	global_position.y = GameState.height_at(global_position.x, global_position.z)
 	_wander_timer = randf_range(1.0, 6.0)
@@ -284,6 +287,8 @@ func _is_sleep_time() -> bool:
 
 func _scheduled_target() -> Vector3:
 	var h := WorldClock.hour
+	if not hostile and NpcLife.wants_shelter(role) and h >= 6.0 and h < 22.0:
+		return home       # mauvais temps : on rentre chez soi (V1.3)
 	match role:
 		"bandit":
 			return work
@@ -398,7 +403,7 @@ func _routine_step(dt: float) -> void:
 	var tgt := _scheduled_target()
 	var d := _flat_dist(tgt)
 	# Dormir : on "entre" dans la maison (invisible, non interactif)
-	var should_hide := _is_sleep_time() and d < 3.0 and tgt == home
+	var should_hide := (_is_sleep_time() or NpcLife.wants_shelter(role)) and d < 3.0 and tgt == home
 	if should_hide != _inside:
 		_inside = should_hide
 		visible = not _inside

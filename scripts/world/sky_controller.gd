@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 
 func _update(_delta: float) -> void:
 	var a := (WorldClock.hour - 6.0) / 24.0 * TAU
-	sun_direction = Vector3(cos(a), sin(a), 0.35).normalized()
+	sun_direction = Vector3(cos(a), sin(a) + SeasonManager.sun_bias(), 0.35).normalized()   # jours longs l'été, courts l'hiver
 	var elev := sun_direction.y
 	day_factor = smoothstep(-0.14, 0.2, elev)
 	var twilight := 1.0 - smoothstep(0.0, 0.38, absf(elev + 0.03))
@@ -126,6 +126,7 @@ func _update(_delta: float) -> void:
 	var amb := amb_night.lerp(amb_day, day_factor)
 	amb = amb.lerp(amb * 0.6, dark)
 	amb += Color(0.5, 0.55, 0.7) * flash * 0.5
+	amb = amb.lerp(Color(0.62, 0.68, 0.8) * (0.35 + 0.65 * day_factor), SeasonManager.snow_cover * 0.3)   # reflet de la neige
 	env.ambient_light_color = amb
 	env.ambient_light_energy = 1.0
 

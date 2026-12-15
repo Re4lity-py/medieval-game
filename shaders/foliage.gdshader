@@ -4,6 +4,8 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_disabled;
 
 global uniform float wind_strength;
+global uniform vec3 season_foliage;
+global uniform float season_snow;
 
 uniform vec3 leaf_color : source_color = vec3(0.14, 0.30, 0.09);
 uniform vec3 leaf_tip_color : source_color = vec3(0.28, 0.44, 0.14);
@@ -50,6 +52,8 @@ void fragment() {
 	vec3 c = mix(leaf_color, leaf_tip_color, clamp(hgt * 0.8 + d * 0.5, 0.0, 1.0));
 	c *= 0.82 + tint * 0.3;
 	c *= 0.55 + 0.45 * ao;
+	c *= season_foliage;
+	c = mix(c, vec3(0.82, 0.88, 0.95), season_snow * 0.5);
 	ALBEDO = c;
 	ROUGHNESS = 0.8;
 	// Lumière qui traverse les feuilles (vue à contre-jour)

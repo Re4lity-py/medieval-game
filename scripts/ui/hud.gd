@@ -108,7 +108,7 @@ func _process(_delta: float) -> void:
 		_horse.value = horse.stamina
 
 	var wname := WeatherManager.state_name()
-	_clock.text = "Jour %d  %s\n%s" % [WorldClock.day, WorldClock.time_string(), wname]
+	_clock.text = "%s - jour %d  %s\n%s, %d °C" % [SeasonManager.season_name(), WorldClock.day, WorldClock.time_string(), wname, int(round(SeasonManager.temperature()))]
 	_gold.text = "%d or" % Inventory.gold
 	match p.weapon:
 		PlayerController.Weapon.MELEE:

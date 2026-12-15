@@ -20,8 +20,25 @@ const RECIPES := [
 ]
 
 
+## Recettes de cuisine (V1.4) : cuisiner à l'âtre de l'auberge de Tom, chez Lina, etc. (action de dialogue « cook »).
+const KITCHEN := [
+	{"id": "flour", "station": "kitchen", "out": "flour", "out_count": 1, "inputs": {"wheat": 2}},
+	{"id": "bread", "station": "kitchen", "out": "bread", "out_count": 2, "inputs": {"flour": 1}},
+	{"id": "vegetable_soup", "station": "kitchen", "out": "vegetable_soup", "out_count": 1, "inputs": {"carrot": 2, "cabbage": 1}},
+	{"id": "grilled_trout", "station": "kitchen", "out": "grilled_trout", "out_count": 1, "inputs": {"trout": 1}},
+	{"id": "fish_stew", "station": "kitchen", "out": "fish_stew", "out_count": 1, "inputs": {"pike": 1, "carrot": 1}},
+	{"id": "apple_tart", "station": "kitchen", "out": "apple_tart", "out_count": 1, "inputs": {"apple": 2, "flour": 1}},
+	{"id": "pumpkin_pie", "station": "kitchen", "out": "pumpkin_pie", "out_count": 1, "inputs": {"pumpkin": 1, "flour": 1, "apple": 1}},
+]
+
+
+## Recettes de la forge (compatibilité : sans argument).
 static func all() -> Array:
 	return RECIPES
+
+
+static func for_station(station: String) -> Array:
+	return KITCHEN if station == "kitchen" else RECIPES
 
 
 static func is_unlocked(r: Dictionary) -> bool:
