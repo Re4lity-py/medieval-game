@@ -125,7 +125,7 @@ Le créateur de la partie l'**héberge sur son PC** (il joue aussi), en **TCP** 
 - **Partagé** : positions/animations des joueurs (15 Hz, interpolées), personnage choisi, cheval des autres joueurs, heure et météo (autorité de l'hôte), PNJ hostiles (bandits : simulés par l'hôte, « marionnettes » chez les clients ; les coups des clients sont envoyés à l'hôte, qui renvoie la mort et les récompenses au tueur), chat (T / Entrée), liste des joueurs avec ping.
 - **Local à chaque joueur** : inventaire, quêtes, coffres, portes, boutiques, villageois. La **sauvegarde est désactivée en ligne**. Les bandits déjà tués par l'hôte sont transmis aux joueurs qui le rejoignent.
 - **Sécurité de base** : version / protocole / mot de passe / capacité vérifiés par l'hôte, éjection si pas de « hello » sous 6 s, anti-spam du chat, coups de PNJ validés (distance, cadence, plafond de dégâts), pseudos assainis.
-- **Versions** : `PROTOCOL_VERSION` = 3, `GAME_VERSION` = « 1.2 » (le mode relais ne change pas le protocole de jeu) : les versions précédentes (ENet/UDP, Steam) ne sont pas compatibles.
+- **Versions** : `PROTOCOL_VERSION` = 3, `GAME_VERSION` = « 1.4 » (le mode relais ne change pas le protocole de jeu) : les versions précédentes (ENet/UDP, Steam) ne sont pas compatibles.
 - **Tests** : `res://tools/net_test.tscn` (unitaire), `cd server && npm test` (relais) et `tools/net_e2e.sh` (bout en bout réel en processus séparés : direct puis via le relais, sur 127.0.0.1). **Non testé** : redirection de port sur une vraie box, pare-feu, relais hébergé sur un vrai serveur, Internet réel.
 - Limites : l'hôte est le serveur (s'il quitte, la session se ferme) ; par Internet, il doit rediriger un port TCP (ou passer par un VPN) ; pas de liste de parties publiques (il n'y a volontairement aucun annuaire : on rejoint avec une adresse ou un lien de relais).
 
@@ -204,3 +204,6 @@ Les annonces s'affichent en « Nouvelles du royaume ». Tout l'état est dans `G
   - Sabots dressés (3 niveaux, +8 % de saut) : 150 or × niveau + éclats de relique.
   Niveaux sauvegardés dans `GameState.flags["horse_up"]`.
 - Test : non lancé dans Godot (pas d'éditeur disponible ici). À vérifier en jeu : placement des 5 sites (une graine peut en refuser un si le terrain est trop accidenté), collisions des murs, rendu des lumières.
+
+## V1.3 et V1.4 : saisons, vie des PNJ, agriculture, cuisine, économie (ajout)
+Saisons de 12 jours (feuillage, neige, jours longs/courts, température), météo améliorée (neige, brume, rafales), PNJ qui s'abritent, saluent et bavardent ; champs de 6 parcelles par village (semer / récolter selon la saison), cuisine avec effets temporaires, économie dynamique (saisons, événements, offre et demande). Détails, limites et test : **`docs/VERSIONS.md`**. Test : `godot --headless --path . res://tools/v13_v14_test.tscn`. Rendu non vérifié à l'écran.

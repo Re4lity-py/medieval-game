@@ -93,6 +93,9 @@ static func _material_for(mname: String) -> Material:
 		sm.shader = load("res://shaders/leaves.gdshader")
 		sm.set_shader_parameter("albedo_tex", _tex(LEAF_TEX[mname]))
 		sm.set_shader_parameter("tint", LEAF_TINT[mname])
+		# V1.3 : les feuillus (érable, bouleau, chêne) rougissent et perdent leurs feuilles ; pins et buissons restent verts
+		if mname.begins_with("MapleTree") or mname.begins_with("BirchTree") or mname.begins_with("NormalTree"):
+			sm.set_shader_parameter("deciduous", 1.0)
 		if mname == "Bush_Leaves":
 			sm.set_shader_parameter("sway_height", 1.2)
 			sm.set_shader_parameter("sway_amount", 0.35)

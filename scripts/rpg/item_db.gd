@@ -7,15 +7,16 @@ static var _items: Dictionary = {}
 # Stock initial des marchands : merchant_id -> {item_id: quantité}
 const TRADER_STOCK := {"bread": 8, "apple": 10, "cheese": 6, "healing_potion": 5, "arrow": 60, "tunic": 1, "bow_hunter": 1}
 const INITIAL_STOCK := {
-	"merchant_brenna": {"bread": 12, "apple": 12, "cheese": 6, "healing_potion": 4, "arrow": 80,
+	"merchant_brenna": {"seed_wheat": 6, "seed_carrot": 6, "flour": 5, "bread": 12, "apple": 12, "cheese": 6, "healing_potion": 4, "arrow": 80,
 		"sword_iron": 1, "bow_hunter": 1, "tunic": 2},
 	"miner_brann": {"pickaxe": 4, "coal": 25, "iron_ore": 12, "healing_potion": 2},
-	"miller_perrin": {"bread": 15, "cheese": 6},
+	"miller_perrin": {"bread": 15, "cheese": 6, "flour": 12, "seed_wheat": 8},
 	"relay_keeper": {"bread": 8, "cheese": 8, "healing_potion": 4, "arrow": 40, "tunic": 1},
 	"caravan_merchant": {"healing_potion": 8, "bow_long": 1, "mail": 2, "plate": 1, "sword_knight": 1, "arrow": 80, "pickaxe": 2},
 	"fair_vendor": {"bread": 12, "cheese": 10, "healing_potion": 5, "tunic": 3},
-	"merchant_otto": {"bread": 10, "cheese": 8, "healing_potion": 6, "arrow": 50, "tunic": 2, "mail": 1, "pickaxe": 2},
-	"merchant_lina": {"apple": 30, "bread": 20, "cheese": 10, "arrow": 40, "fishing_rod": 2},
+	"merchant_otto": {"seed_carrot": 6, "seed_cabbage": 6, "bread": 10, "cheese": 8, "healing_potion": 6, "arrow": 50, "tunic": 2, "mail": 1, "pickaxe": 2},
+	"merchant_lina": {"apple": 30, "bread": 20, "cheese": 10, "arrow": 40, "fishing_rod": 2,
+		"seed_wheat": 12, "seed_carrot": 12, "seed_cabbage": 10, "seed_pumpkin": 8, "flour": 6, "carrot": 6, "cabbage": 4},
 	"smith_gareth": {"sword_iron": 3, "sword_knight": 1, "bow_long": 1, "mail": 2, "plate": 1, "arrow": 120, "pickaxe": 6, "coal": 20, "iron_ingot": 2},
 	"innkeeper_tom": {"bread": 15, "cheese": 8, "apple": 10, "fishing_rod": 3},
 	"hunter_wulf": {"bow_hunter": 2, "bow_long": 1, "arrow": 200, "apple": 8, "fishing_rod": 2},
@@ -46,14 +47,14 @@ static func buy_price(id: String, site_id: String = "aldermere") -> int:
 	var mod: float = SITE_PRICE_MOD.get(site_id, 1.0)
 	if site_id == "castle" and bool(GameState.flags.get("gareth_discount", false)):
 		mod *= 0.8          # récompense de la quête « Minerai pour la forge »
-	return maxi(1, int(round(it.value * 1.3 * mod)))
+	return maxi(1, int(round(it.value * 1.3 * mod * Economy.price_mult(id))))
 
 
 static func sell_price(id: String) -> int:
 	var it := get_item(id)
 	if it == null or it.type == ItemData.Type.QUEST:
 		return 0
-	return maxi(1, int(round(it.value * 0.5)))
+	return maxi(1, int(round(it.value * 0.5 * Economy.price_mult(id))))
 
 
 ## --- Stocks des marchands (persistés dans GameState.flags["stock"]) ---
@@ -85,6 +86,8 @@ static func _def(id: String, display_name: String, desc: String, type: int, valu
 	it.damage = extra.get("damage", 0.0)
 	it.heal = extra.get("heal", 0.0)
 	it.defense = extra.get("defense", 0.0)
+	it.buff = extra.get("buff", "")
+	it.buff_time = extra.get("buff_time", 0.0)
 	it.icon_color = extra.get("color", Color(0.7, 0.7, 0.7))
 	_items[id] = it
 
@@ -141,3 +144,18 @@ static func _build() -> void:
 	_def("carp", "Carpe", "Lourde et paresseuse. Rend 16 points de vie.", C, 9, {"heal": 16.0, "color": Color(0.7, 0.6, 0.3)})
 	_def("pike", "Brochet", "Un prédateur de la rivière, aux dents redoutables. Rend 25 points de vie.", C, 16, {"heal": 25.0, "color": Color(0.4, 0.55, 0.35)})
 	_def("golden_carp", "Carpe dorée", "Ses écailles brillent comme des pièces. Les conteurs d'Aldermere jurent qu'elle porte chance... et qu'un collectionneur la paierait cher.", X, 150, {"color": Color(1.0, 0.8, 0.2)})
+	# --- V1.4 : agriculture et cuisine ---
+	_def("seed_wheat", "Graines de blé", "À semer au printemps ou à l'automne sur une parcelle de culture (touche E).", ItemData.Type.MATERIAL, 3, {"color": Color(0.85, 0.75, 0.4)})
+	_def("seed_carrot", "Graines de carotte", "À semer du printemps à l'automne. Pousse vite.", ItemData.Type.MATERIAL, 3, {"color": Color(0.9, 0.55, 0.2)})
+	_def("seed_cabbage", "Graines de chou", "Le chou résiste au froid : on peut le semer jusqu'en hiver.", ItemData.Type.MATERIAL, 4, {"color": Color(0.5, 0.75, 0.4)})
+	_def("seed_pumpkin", "Graines de citrouille", "À semer au printemps ou en été ; mûrit à l'automne.", ItemData.Type.MATERIAL, 5, {"color": Color(0.9, 0.6, 0.15)})
+	_def("wheat", "Blé", "Des gerbes dorées. À moudre en farine.", ItemData.Type.MATERIAL, 4, {"color": Color(0.9, 0.78, 0.35)})
+	_def("flour", "Farine", "Indispensable pour le pain et les pâtisseries.", ItemData.Type.MATERIAL, 6, {"color": Color(0.95, 0.93, 0.85)})
+	_def("carrot", "Carotte", "Croquante. Rend 6 points de vie.", C, 3, {"heal": 6.0, "color": Color(0.95, 0.55, 0.15)})
+	_def("cabbage", "Chou", "Rend 8 points de vie.", C, 4, {"heal": 8.0, "color": Color(0.55, 0.75, 0.45)})
+	_def("pumpkin", "Citrouille", "Lourde et orange. Rend 10 points de vie.", C, 9, {"heal": 10.0, "color": Color(0.95, 0.55, 0.1)})
+	_def("vegetable_soup", "Soupe de légumes", "Chaude et réconfortante. Rend 30 PV et régénère pendant 40 s.", C, 18, {"heal": 30.0, "buff": "regen", "buff_time": 40.0, "color": Color(0.85, 0.55, 0.25)})
+	_def("grilled_trout", "Truite grillée", "Rend 28 PV ; l'endurance revient deux fois plus vite pendant 90 s.", C, 22, {"heal": 28.0, "buff": "stamina", "buff_time": 90.0, "color": Color(0.8, 0.6, 0.4)})
+	_def("fish_stew", "Ragoût de poisson", "Copieux. Rend 45 PV et donne +15 % de dégâts pendant 120 s.", C, 40, {"heal": 45.0, "buff": "strength", "buff_time": 120.0, "color": Color(0.7, 0.45, 0.3)})
+	_def("pumpkin_pie", "Tarte à la citrouille", "Rend 25 PV et régénère pendant 60 s.", C, 30, {"heal": 25.0, "buff": "regen", "buff_time": 60.0, "color": Color(0.9, 0.55, 0.2)})
+	_def("apple_tart", "Tarte aux pommes", "Rend 22 PV ; souffle renforcé pendant 60 s.", C, 24, {"heal": 22.0, "buff": "stamina", "buff_time": 60.0, "color": Color(0.85, 0.65, 0.3)})

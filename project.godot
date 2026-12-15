@@ -27,8 +27,11 @@ InputSetup="*res://scripts/autoload/input_setup.gd"
 GameSettings="*res://scripts/autoload/game_settings.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 WorldClock="*res://scripts/autoload/world_clock.gd"
+SeasonManager="*res://scripts/autoload/season_manager.gd"
 WeatherManager="*res://scripts/autoload/weather_manager.gd"
 Inventory="*res://scripts/autoload/inventory.gd"
+Buffs="*res://scripts/autoload/buffs.gd"
+Economy="*res://scripts/autoload/economy.gd"
 QuestManager="*res://scripts/autoload/quest_manager.gd"
 WorldEvents="*res://scripts/autoload/world_events.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
@@ -79,4 +82,20 @@ day_level={
 sky_reflect={
 "type": "color",
 "value": Color(0.55, 0.68, 0.88, 1)
+}
+season_foliage={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
+season_grass={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
+season_snow={
+"type": "float",
+"value": 0.0
+}
+season_leafdrop={
+"type": "float",
+"value": 0.0
 }

@@ -13,6 +13,7 @@ var player: PlayerController
 var rig: CameraRig
 var horse: Horse
 var fishing: FishingManager
+var farms: FarmManager
 
 
 ## progress : Callable(text, fraction). Retourne true si tout s'est bien passé.
@@ -80,6 +81,9 @@ func build(progress: Callable) -> bool:
 	fishing = FishingManager.new()
 	fishing.wg = wg
 	add_child(fishing)
+	farms = FarmManager.new()
+	farms.wg = wg
+	add_child(farms)
 
 	# Attente : végétation proche, village de départ, collision du terrain
 	var frames := 0

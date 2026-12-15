@@ -222,10 +222,12 @@ static func get_dialogue(npc: Node) -> Dictionary:
 			var free := bool(GameState.flags.get("tom_friend", false))
 			return _quest_dialogue(npc, nm, "Pour toi, la chambre est offerte, ami !" if free else "Bienvenue à l'auberge ! Un lit pour la nuit ne coûte que 5 pièces d'or.", [
 				_c("Dormir jusqu'au matin (gratuit)." if free else "Dormir jusqu'au matin (5 or).", "rest"),
-				_c("Voir les provisions.", "shop"), _c("Non merci.")])
+				_c("Voir les provisions.", "shop"), _c("Cuisiner à l'âtre.", "cook"), _c("Non merci.")])
+		"merchant_lina":
+			return _quest_dialogue(npc, nm, _lina_greeting(), _lina_choices())
 		"smith_gareth":
 			return _quest_dialogue(npc, nm, _shop_greeting(npc_id), _smith_choices())
-		"merchant_brenna", "merchant_lina", "hunter_wulf":
+		"merchant_brenna", "hunter_wulf":
 			return _quest_dialogue(npc, nm, _shop_greeting(npc_id), _shop_choices())
 		"monk_anselme":
 			return _quest_dialogue(npc, nm, _anselme_greeting(), [_c("Que la paix soit avec vous.")])
@@ -290,6 +292,8 @@ static func _run_one(action: String, npc: Node) -> void:
 			EventBus.shop_requested.emit(npc)
 		"forge":
 			EventBus.forge_requested.emit(npc)
+		"cook":
+			EventBus.cooking_requested.emit(npc)
 		"works_pay", "gamble", "raid_reward":
 			LandmarkDialogue.run(parts[0])
 		"heal":
@@ -416,6 +420,22 @@ static func _shop_greeting(npc_id: String) -> String:
 	return "Bienvenue ! Regardez mes marchandises, voyageur."
 
 
+static func _lina_greeting() -> String:
+	var tip := {
+		SeasonManager.Season.SPRING: "C'est le temps des semis ! Blé, carottes, choux, citrouilles : j'ai les graines.",
+		SeasonManager.Season.SUMMER: "L'été, ça pousse tout seul... enfin presque. Les citrouilles adorent ça.",
+		SeasonManager.Season.AUTUMN: "Les récoltes, voilà le moment ! Et les choux supportent encore un semis.",
+		SeasonManager.Season.WINTER: "Les champs dorment. Il n'y a que les choux qui osent encore pousser.",
+	}
+	return "%s Les parcelles du village sont à tout le monde : [E] pour semer et récolter." % String(tip.get(SeasonManager.season, ""))
+
+
+static func _lina_choices() -> Array:
+	if WorldClock.hour < 8.0 or WorldClock.hour >= 20.0:
+		return [_c("Au revoir.")]
+	return [_c("Voir les marchandises.", "shop"), _c("Cuisiner à la ferme.", "cook"), _c("Au revoir.")]
+
+
 static func _smith_choices() -> Array:
 	if WorldClock.hour < 8.0 or WorldClock.hour >= 20.0:
 		return [_c("Au revoir.")]
@@ -513,6 +533,7 @@ static func _innkeeper(nm: String) -> Dictionary:
 	return _n(nm, "Bienvenue à l'auberge ! Un lit pour la nuit ne coûte que 5 pièces d'or.", [
 		_c("Dormir jusqu'au matin (5 or).", "rest"),
 		_c("Voir les provisions.", "shop"),
+		_c("Cuisiner à l'âtre.", "cook"),
 		_c("Non merci."),
 	])
 

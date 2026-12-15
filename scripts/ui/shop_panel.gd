@@ -23,7 +23,7 @@ func _ready() -> void:
 
 	var left := VBoxContainer.new()
 	cols.add_child(left)
-	left.add_child(UIStyle.label("À vendre (double-clic : acheter)", 15))
+	left.add_child(UIStyle.label("À vendre (double-clic : acheter)  ▲ cher  ▼ bon marché", 15))
 	_buy_list = ItemList.new()
 	_buy_list.custom_minimum_size = Vector2(390, 290)
 	_buy_list.item_activated.connect(_on_buy)
@@ -77,7 +77,7 @@ func refresh() -> void:
 		if n <= 0:
 			continue
 		var it := ItemDB.get_item(id)
-		_buy_list.add_item("%s (x%d) - %d or" % [it.display_name, n, ItemDB.buy_price(id, _site())])
+		_buy_list.add_item("%s (x%d) - %d or%s" % [it.display_name, n, ItemDB.buy_price(id, _site()), Economy.trend_arrow(id)])
 		_buy_ids.append(id)
 	_sell_list.clear()
 	_sell_ids.clear()
@@ -88,7 +88,7 @@ func refresh() -> void:
 		if price <= 0:
 			continue
 		var it2 := ItemDB.get_item(id)
-		_sell_list.add_item("%s (x%d) - %d or" % [it2.display_name, Inventory.count(id), price])
+		_sell_list.add_item("%s (x%d) - %d or%s" % [it2.display_name, Inventory.count(id), price, Economy.trend_arrow(id)])
 		_sell_ids.append(id)
 
 
@@ -100,6 +100,7 @@ func _on_buy(index: int) -> void:
 		return
 	var stock := ItemDB.get_stock(_npc.npc_id)
 	stock[id] = int(stock[id]) - 1
+	Economy.record_purchase(id)
 	Inventory.add(id, 1)
 	_info.text = "Acheté : %s (-%d or)" % [ItemDB.get_item(id).display_name, price]
 	AudioManager.play("ui_click")
@@ -110,9 +111,11 @@ func _on_sell(index: int) -> void:
 	if Inventory.equipped.values().has(id) and Inventory.count(id) <= 1:
 		_info.text = "Déséquipez d'abord cet objet."
 		return
+	var sold_for := ItemDB.sell_price(id)
 	Inventory.remove(id, 1)
-	Inventory.add_gold(ItemDB.sell_price(id))
+	Inventory.add_gold(sold_for)
+	Economy.record_sale(id)
 	var stock := ItemDB.get_stock(_npc.npc_id)
 	stock[id] = int(stock.get(id, 0)) + 1
-	_info.text = "Vendu : %s (+%d or)" % [ItemDB.get_item(id).display_name, ItemDB.sell_price(id)]
+	_info.text = "Vendu : %s (+%d or)" % [ItemDB.get_item(id).display_name, sold_for]
 	AudioManager.play("ui_click")

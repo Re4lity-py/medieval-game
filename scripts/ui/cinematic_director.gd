@@ -323,6 +323,7 @@ func _set_weather(state_name: String) -> void:
 		"RAIN": s = WeatherManager.State.RAIN
 		"STORM": s = WeatherManager.State.STORM
 		"FOG": s = WeatherManager.State.FOG
+		"SNOW": s = WeatherManager.State.SNOW
 	WeatherManager.set_state(s, _fade.color.a > 0.99)    # changement instantané seulement si l'écran est noir
 
 
