@@ -203,7 +203,21 @@ const GIVERS := {
 }
 
 
+## Dialogue d'un PNJ + mémoire (V1.5) : phrase d'accroche selon ce qu'il se rappelle, et choix « Offrir un présent ».
 static func get_dialogue(npc: Node) -> Dictionary:
+	var d := _get_dialogue_base(npc)
+	if npc.hostile or d.is_empty() or not d.has("choices"):
+		return d
+	var line := NpcMemory.memory_line(npc)
+	if line != "":
+		d["text"] = "[i]%s[/i]\n%s" % [line, d["text"]]
+	var choices: Array = d["choices"]
+	if choices.size() <= 4 and not String(npc.npc_id).begins_with("trav_") and npc.npc_id != "domain_ledger":
+		choices.insert(maxi(0, choices.size() - 1), _c("Offrir un présent.", "gift"))
+	return d
+
+
+static func _get_dialogue_base(npc: Node) -> Dictionary:
 	var npc_id: String = npc.npc_id
 	var nm: String = npc.display_name
 	if npc_id.begins_with("trav_"):
@@ -212,10 +226,18 @@ static func get_dialogue(npc: Node) -> Dictionary:
 	if not landmark.is_empty():
 		return landmark
 	match npc_id:
+		"festival_vendor":
+			return _festival_vendor(nm)
+		"domain_ledger":
+			return _domain_ledger(nm)
 		"elder_aldric":
 			return _quest_dialogue(npc, nm, _elder_greeting(), [_c("Rien, bonne journée.")])
 		"steward_edmund":
-			return _quest_dialogue(npc, nm, _steward_greeting(), [_c("Bonne journée.")])
+			var steward_extra: Array = []
+			if not DomainDB.owned() and GameState.worldgen != null and GameState.worldgen.domain_pos != Vector2.INF:
+				steward_extra.append(_c("Acheter une terre (%d or)." % DomainDB.PRICE, "dom_buy"))
+			steward_extra.append(_c("Bonne journée."))
+			return _quest_dialogue(npc, nm, _steward_greeting(), steward_extra)
 		"healer_mara":
 			return _quest_dialogue(npc, nm, "Je peux soigner tes blessures pour 10 pièces d'or.", [_c("Soignez-moi (10 or).", "heal"), _c("Non merci.")])
 		"innkeeper_tom":
@@ -269,6 +291,12 @@ static func _resolve_poi_token(token: String) -> Array:
 
 static func _run_one(action: String, npc: Node) -> void:
 	var parts := action.split(":")
+	if parts[0] == "dom_build":
+		if DomainDB.start_build(parts[1]):
+			EventBus.notify.emit("%s commandé : les ouvriers terminent demain." % DomainDB.BUILDINGS[parts[1]]["name"], 5.0)
+		else:
+			EventBus.notify.emit(DomainDB.why_not(parts[1]), 4.0)
+		return
 	match parts[0]:
 		"start_quest":
 			QuestManager.start(parts[1])
@@ -294,6 +322,15 @@ static func _run_one(action: String, npc: Node) -> void:
 			EventBus.forge_requested.emit(npc)
 		"cook":
 			EventBus.cooking_requested.emit(npc)
+		"gift":
+			NpcMemory.give_gift(npc)
+		"contest":
+			SeasonalEvents.run_contest()
+		"dom_buy":
+			if DomainDB.buy():
+				EventBus.notify.emit("L'acte est signé : une terre est à vous, au bord de la route d'Aldermere. Cherchez le panneau.", 7.0)
+			else:
+				EventBus.notify.emit("Il vous faut %d or pour acheter la terre." % DomainDB.PRICE, 4.0)
 		"works_pay", "gamble", "raid_reward":
 			LandmarkDialogue.run(parts[0])
 		"heal":
@@ -418,6 +455,38 @@ static func _shop_greeting(npc_id: String) -> String:
 				return "Ces éclats, dans ta bourse... je les entends d'ici. Ils veulent être un seul morceau. Sers-toi de la forge : deux lingots de fer, deux charbons, et je m'occupe du reste."
 			return "Bienvenue à la forge. Ce que je fabrique, ça dure."
 	return "Bienvenue ! Regardez mes marchandises, voyageur."
+
+
+static func _domain_ledger(nm: String) -> Dictionary:
+	var choices: Array = []
+	var lines: PackedStringArray = []
+	for id in DomainDB.ORDER:
+		var b: Dictionary = DomainDB.BUILDINGS[id]
+		match DomainDB.status(id):
+			"built":
+				lines.append("%s : terminé." % b["name"])
+			"building":
+				lines.append("%s : prêt demain." % b["name"])
+			_:
+				choices.append(_c("Bâtir : %s (%s)." % [b["name"], DomainDB.cost_text(id)], "dom_build:" + id))
+	choices.append(_c("Fermer le registre."))
+	var txt := "Votre domaine. Chaque bâtiment est prêt le lendemain de sa commande."
+	if not lines.is_empty():
+		txt += "\n" + "  ".join(lines)
+	return _n(nm, txt, choices)
+
+
+static func _festival_vendor(nm: String) -> Dictionary:
+	var id := SeasonalEvents.active()
+	if id == "":
+		return _n(nm, "La fête est finie, voyageur. À l'année prochaine !", [_c("À l'année prochaine.")])
+	var f := SeasonalEvents.info(id)
+	var done := SeasonalEvents.contest_done(id)
+	return _n(nm, "%s ! %s" % [f["name"], f["desc"]], [
+		_c("Voir le marché de la fête.", "shop"),
+		_c("%s%s." % [f["contest"], " (déjà fait)" if done else ""], "contest"),
+		_c("Bonne fête !"),
+	])
 
 
 static func _lina_greeting() -> String:

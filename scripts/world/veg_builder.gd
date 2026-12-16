@@ -74,7 +74,7 @@ static func build_veg(wg: WorldGen, cell: Vector2i) -> Dictionary:
 			var h := wg.height_at(x, z)
 			if h < WorldGen.WATER_LEVEL + 1.2:
 				continue
-			if wg.is_near_road(x, z) or wg.site_at(x, z, 1.3) != "":
+			if wg.is_near_road(x, z) or wg.site_at(x, z, 1.3) != "" or wg.in_domain(x, z):
 				continue
 			var slope := wg.slope_at(x, z)
 			var dens := wg.forest_density(x, z)
@@ -124,16 +124,23 @@ static func _build_veg_nature(wg: WorldGen, cell: Vector2i) -> Dictionary:
 			var h := wg.height_at(x, z)
 			if h < WorldGen.WATER_LEVEL + 1.2:
 				continue
-			if wg.is_near_road(x, z) or wg.site_at(x, z, 1.3) != "":
+			if wg.is_near_road(x, z) or wg.site_at(x, z, 1.3) != "" or wg.in_domain(x, z):
 				continue
 			var slope := wg.slope_at(x, z)
 			var dens := wg.forest_density(x, z)
-			if slope < 0.85 and h < 72.0 and roll < (dens * 0.9 + 0.025) * density_scale:
+			var rid := RegionDB.pick(x, z)       # région (V1.5) : "" dans le Val d'Aldermere
+			if slope < 0.85 and h < 72.0 and roll < (dens * 0.9 + 0.025) * density_scale * RegionDB.tree_mult(rid):
 				var s := rng.randf_range(0.8, 1.35)
 				var sy := s * rng.randf_range(0.92, 1.12)
 				var pos := Vector3(x, h - 0.15, z)
 				var kind_roll := rng.randf()
-				if h > 32.0 or kind_roll < 0.3:
+				if rid == "frozen":
+					kind_roll = 0.0                                   # vallée gelée : pins seulement
+				elif rid == "marsh" and kind_roll < 0.55:
+					kind_roll = 0.35                                  # marais : arbres morts
+				elif rid == "landes" and kind_roll < 0.45:
+					kind_roll = 0.35                                  # landes : arbres secs
+				if h > 32.0 or kind_roll < 0.3 and rid != "marsh" and rid != "landes":
 					_push_variant(groups, "pine", rng, pos, yaw, s * k_pine, sy * k_pine)
 					_push(far_pine, pos, yaw, s * k_pine, sy * k_pine)
 				elif kind_roll < 0.45 and dens < 0.7:
@@ -148,12 +155,12 @@ static func _build_veg_nature(wg: WorldGen, cell: Vector2i) -> Dictionary:
 				# Sous-bois : un buisson près de certains arbres
 				if rng.randf() < 0.35 * density_scale:
 					var bp := Vector3(x + rng.randf_range(-3.0, 3.0), 0.0, z + rng.randf_range(-3.0, 3.0))
-					if not wg.is_near_road(bp.x, bp.z) and wg.site_at(bp.x, bp.z, 1.0) == "":
+					if not wg.is_near_road(bp.x, bp.z) and wg.site_at(bp.x, bp.z, 1.0) == "" and not wg.in_domain(bp.x, bp.z):
 						bp.y = wg.height_at(bp.x, bp.z) - 0.05
 						if bp.y > WorldGen.WATER_LEVEL + 0.6:
 							var bs := rng.randf_range(0.8, 1.4) * k_bush
 							_push_variant(groups, "bush", rng, bp, rng.randf() * TAU, bs, bs * rng.randf_range(0.8, 1.2))
-			elif rng.randf() < (0.06 if slope > 0.5 else 0.015):
+			elif rng.randf() < (0.06 if slope > 0.5 else 0.015) * RegionDB.rock_mult(rid):
 				var rs := rng.randf_range(0.6, 2.0) * k_rock
 				_push_variant(groups, "rock", rng, Vector3(x, h - 0.15, z), yaw, rs, rs * rng.randf_range(0.7, 1.1))
 			elif slope < 0.5 and dens < 0.3:
@@ -165,7 +172,7 @@ static func _build_veg_nature(wg: WorldGen, cell: Vector2i) -> Dictionary:
 					if rng.randf() < 0.28:
 						var fx := x + rng.randf_range(-3.5, 3.5)
 						var fz := z + rng.randf_range(-3.5, 3.5)
-						if wg.is_near_road(fx, fz) or wg.site_at(fx, fz, 0.5) != "":
+						if wg.is_near_road(fx, fz) or wg.site_at(fx, fz, 0.5) != "" or wg.in_domain(fx, fz):
 							continue
 						var fh := wg.height_at(fx, fz)
 						if fh < WorldGen.WATER_LEVEL + 0.6 or fh > 60.0:
@@ -196,10 +203,10 @@ static func build_grass(wg: WorldGen, cell: Vector2i) -> Dictionary:
 				continue
 			if wg.is_near_road(x, z):
 				continue
-			var dens := wg.grass_density(x, z) * (1.0 - 0.5 * wg.forest_density(x, z))
+			var dens := wg.grass_density(x, z) * (1.0 - 0.5 * wg.forest_density(x, z)) * RegionDB.grass_mult(RegionDB.pick(x, z))
 			if rng.randf() > dens:
 				continue
-			if wg.site_at(x, z, 0.5) != "":
+			if wg.site_at(x, z, 0.5) != "" or wg.in_domain(x, z):
 				continue
 			if wg.in_house(x, z):
 				continue

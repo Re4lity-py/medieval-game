@@ -14,7 +14,7 @@ extends Node
 ## (même chemin /root/NetManager chez tout le monde).
 
 const PROTOCOL_VERSION := 3
-const GAME_VERSION := "1.4"
+const GAME_VERSION := "1.5"
 const DEFAULT_PORT := 24565         # port TCP
 const MAX_NAME := 20
 const STATE_HZ := 15.0

@@ -159,3 +159,19 @@ static func _build() -> void:
 	_def("fish_stew", "Ragoût de poisson", "Copieux. Rend 45 PV et donne +15 % de dégâts pendant 120 s.", C, 40, {"heal": 45.0, "buff": "strength", "buff_time": 120.0, "color": Color(0.7, 0.45, 0.3)})
 	_def("pumpkin_pie", "Tarte à la citrouille", "Rend 25 PV et régénère pendant 60 s.", C, 30, {"heal": 25.0, "buff": "regen", "buff_time": 60.0, "color": Color(0.9, 0.55, 0.2)})
 	_def("apple_tart", "Tarte aux pommes", "Rend 22 PV ; souffle renforcé pendant 60 s.", C, 24, {"heal": 22.0, "buff": "stamina", "buff_time": 60.0, "color": Color(0.85, 0.65, 0.3)})
+	# --- V1.5 : marchés de fête ---
+	_def("honey_cake", "Gâteau au miel", "Une douceur de fête. Rend 25 PV et donne +15 % de dégâts pendant 60 s.", C, 18, {"heal": 25.0, "buff": "strength", "buff_time": 60.0, "color": Color(0.9, 0.7, 0.3)})
+	_def("lemonade", "Limonade", "Fraîche, pour les jours de chaleur. Rend 15 PV ; l'endurance revient plus vite pendant 60 s.", C, 8, {"heal": 15.0, "buff": "stamina", "buff_time": 60.0, "color": Color(0.95, 0.9, 0.4)})
+	_def("cider", "Cidre", "Le cidre des moissons. Rend 20 PV et régénère pendant 45 s.", C, 10, {"heal": 20.0, "buff": "regen", "buff_time": 45.0, "color": Color(0.85, 0.6, 0.2)})
+	_def("mulled_wine", "Vin chaud", "Épicé et brûlant. Rend 35 PV et régénère pendant 60 s.", C, 14, {"heal": 35.0, "buff": "regen", "buff_time": 60.0, "color": Color(0.6, 0.15, 0.25)})
+	_def("garland", "Couronne de fête", "Une couronne de fleurs tressées. Un joli présent à offrir.", X, 25, {"color": Color(0.9, 0.5, 0.65)})
+	# --- V1.5 : domaine ---
+	_def("egg", "Œuf", "Frais du matin. Rend 8 points de vie.", C, 4, {"heal": 8.0, "color": Color(0.95, 0.92, 0.8)})
+	_def("omelette", "Omelette", "Moelleuse et dorée. Rend 30 PV et régénère pendant 40 s.", C, 14, {"heal": 30.0, "buff": "regen", "buff_time": 40.0, "color": Color(0.95, 0.85, 0.4)})
+	# --- V1.5 : ressources des régions ---
+	_def("swamp_mushroom", "Champignon des marais", "Charnu et sombre. Rend 10 points de vie (meilleur cuisiné).", C, 5, {"heal": 10.0, "color": Color(0.55, 0.4, 0.3)})
+	_def("marsh_herb", "Herbe des marais", "Une herbe amère que les guérisseurs apprécient.", X, 14, {"color": Color(0.35, 0.6, 0.35)})
+	_def("heath_honey", "Miel de bruyère", "Doré et parfumé. Rend 22 PV et régénère pendant 30 s.", C, 15, {"heal": 22.0, "buff": "regen", "buff_time": 30.0, "color": Color(0.95, 0.7, 0.2)})
+	_def("frost_crystal", "Cristal de givre", "Un éclat de glace qui ne fond jamais. Les alchimistes l'achètent cher.", X, 70, {"color": Color(0.7, 0.9, 1.0)})
+	_def("winterberry", "Baies d'hiver", "Acides et vives. Rendent 12 points de vie.", C, 6, {"heal": 12.0, "color": Color(0.75, 0.15, 0.2)})
+	_def("mushroom_stew", "Ragoût de champignons", "Riche et terreux. Rend 40 PV et donne +15 % de dégâts pendant 90 s.", C, 28, {"heal": 40.0, "buff": "strength", "buff_time": 90.0, "color": Color(0.6, 0.45, 0.3)})

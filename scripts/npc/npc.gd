@@ -289,6 +289,8 @@ func _scheduled_target() -> Vector3:
 	var h := WorldClock.hour
 	if not hostile and NpcLife.wants_shelter(role) and h >= 6.0 and h < 22.0:
 		return home       # mauvais temps : on rentre chez soi (V1.3)
+	if not hostile and SeasonalEvents.gathers(site_id, role):
+		return social     # jour de fête : on se retrouve sur la place (V1.5)
 	match role:
 		"bandit":
 			return work
@@ -683,6 +685,8 @@ func _animate_char(dt: float) -> void:
 # ------------------------------------------------------------------ dégâts / mort
 
 func _on_damaged(_amount: float, _source: Node) -> void:
+	if not hostile and _source != null and _source == GameState.player:
+		NpcMemory.on_hit(self)        # les habitants se souviennent des coups
 	_hit_t = 0.4
 	if hostile:
 		_aggro = true
@@ -756,6 +760,8 @@ func _on_died(source: Node) -> void:
 		# le tueur est un autre joueur : l'hôte lui envoie les récompenses
 		NetManager.credit_kill((source as RemotePlayer).peer_id, npc_id, faction, randi_range(4, 14), randf() < 0.6 and faction == "bandit", boss_drop(npc_id))
 	if not hostile:
+		if source != null and source == GameState.player:
+			NpcMemory.on_killed(self)
 		NetManager.report_npc_death(npc_id)
 
 

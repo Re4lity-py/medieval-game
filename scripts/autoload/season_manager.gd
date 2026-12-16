@@ -74,7 +74,7 @@ func temperature() -> float:
 		WeatherManager.State.FOG: t -= 1.5
 		WeatherManager.State.SNOW: t = minf(t - 2.0, -0.5)
 		WeatherManager.State.CLEAR: t += 1.5
-	return t
+	return t + RegionManager.temp_offset()     # V1.5 : marais tiède, landes chaudes, vallée gelée
 
 
 func is_cold() -> bool:
@@ -135,12 +135,13 @@ func _process(delta: float) -> void:
 
 
 func _apply_globals(force: bool) -> void:
-	RenderingServer.global_shader_parameter_set("season_foliage", _blend_c(FOLIAGE))
-	RenderingServer.global_shader_parameter_set("season_grass", _blend_c(GRASS))
-	RenderingServer.global_shader_parameter_set("season_snow", snow_cover)
+	var snow_vis := RegionManager.mix_snow(snow_cover)
+	RenderingServer.global_shader_parameter_set("season_foliage", RegionManager.mix_foliage(_blend_c(FOLIAGE)))
+	RenderingServer.global_shader_parameter_set("season_grass", RegionManager.mix_grass(_blend_c(GRASS)))
+	RenderingServer.global_shader_parameter_set("season_snow", snow_vis)
 	RenderingServer.global_shader_parameter_set("season_leafdrop", _blend_f(LEAF_DROP))
 	# Sol (Terrain3D) : on ne le met à jour que s'il a sensiblement changé.
-	var key := season_pos() * 10.0 + snow_cover * 7.0
+	var key := season_pos() * 10.0 + snow_vis * 7.0 + RegionManager.weight("marsh") * 3.0 + RegionManager.weight("landes") * 5.0 + RegionManager.weight("frozen") * 9.0
 	if not force and absf(key - _last_ground) < 0.4:
 		return
 	_last_ground = key
@@ -151,5 +152,5 @@ func _apply_globals(force: bool) -> void:
 	if not m.has_method("set_shader_param"):
 		return
 	var white := Color(1.5, 1.6, 1.75)
-	m.set_shader_param("macro_variation1", _blend_c(GROUND1).lerp(white, snow_cover * 0.8))
-	m.set_shader_param("macro_variation2", _blend_c(GROUND2).lerp(white, snow_cover * 0.8))
+	m.set_shader_param("macro_variation1", RegionManager.mix_ground1(_blend_c(GROUND1)).lerp(white, snow_vis * 0.8))
+	m.set_shader_param("macro_variation2", RegionManager.mix_ground2(_blend_c(GROUND2)).lerp(white, snow_vis * 0.8))

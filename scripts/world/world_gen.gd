@@ -67,6 +67,7 @@ var _hills: FastNoiseLite
 var _detail: FastNoiseLite
 var _forest: FastNoiseLite
 var _patch: FastNoiseLite
+var domain_pos := Vector2.INF             # terre du joueur à acheter (V1.5, voir DomainDB) ; INF = aucun emplacement
 var house_plans: Dictionary = {}          # id de site -> Array (voir VillageLayout.plan)
 var _road_grid := PackedByteArray()
 var _grid_n := 0
@@ -88,6 +89,7 @@ func _init(new_seed: int = 20260) -> void:
 			house_plans[String(site["id"])] = _poi_house_plan(site)
 		else:
 			house_plans[String(site["id"])] = VillageLayout.plan(self, site)
+	_define_domain()
 
 
 static func _make_noise(noise_seed: int, freq: float, octaves: int) -> FastNoiseLite:
@@ -401,6 +403,56 @@ func site_at(x: float, z: float, margin: float = 1.0) -> String:
 		if d < _site_radius[i] * margin:
 			return String(sites[i]["id"])
 	return ""
+
+
+# ------------------------------------------------------------------ domaine du joueur (V1.5)
+
+const DOMAIN_RADIUS := 26.0
+
+
+## Vrai si (x, z) est sur la terre du joueur (pas d'arbres ni d'herbe : voir VegBuilder).
+func in_domain(x: float, z: float, margin: float = 1.0) -> bool:
+	return domain_pos != Vector2.INF and Vector2(x, z).distance_to(domain_pos) < DOMAIN_RADIUS * margin
+
+
+## Cherche, près d'Aldermere, un terrain plat, sec et dégagé de 2 x 26 m (déterministe pour une graine donnée).
+func _define_domain() -> void:
+	domain_pos = Vector2.INF
+	if not site_by_id.has("aldermere"):
+		return
+	var centre: Vector2 = site_pos("aldermere")
+	var start := float(absi(seed_value) % 628) / 100.0
+	for r in [125.0, 145.0, 165.0, 190.0, 215.0]:
+		for k in 36:
+			var a := start + float(k) * TAU / 36.0
+			var c: Vector2 = centre + Vector2(cos(a), sin(a)) * float(r)
+			if _domain_ok(c):
+				domain_pos = c
+				return
+
+
+func _domain_ok(c: Vector2) -> bool:
+	if not in_bounds(c.x, c.y, 120.0):
+		return false
+	for s in sites:
+		if c.distance_to(s["pos"]) < float(s["radius"]) + DOMAIN_RADIUS + 12.0:
+			return false
+	if river_dist(c.x, c.y) < DOMAIN_RADIUS + 25.0:
+		return false
+	var hmin := 1e9
+	var hmax := -1e9
+	var pts: Array[Vector2] = [c]
+	for i in 8:
+		var an := float(i) * TAU / 8.0
+		pts.append(c + Vector2(cos(an), sin(an)) * 12.0)
+		pts.append(c + Vector2(cos(an), sin(an)) * 24.0)
+	for q in pts:
+		var h := height_at(q.x, q.y)
+		hmin = minf(hmin, h)
+		hmax = maxf(hmax, h)
+		if h < WATER_LEVEL + 1.8 or slope_at(q.x, q.y) > 0.2 or is_near_road(q.x, q.y):
+			return false
+	return hmax - hmin < 3.2
 
 
 # ------------------------------------------------------------------ routes

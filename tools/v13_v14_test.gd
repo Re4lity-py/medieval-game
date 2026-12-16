@@ -25,6 +25,10 @@ func _ready() -> void:
 	_economy()
 	_fields()
 	await _npcs()
+	_memory()
+	_festivals()
+	_domain()
+	_regions()
 	print("== %s ==" % ("TOUT PASSE" if _fails == 0 else "%d ÉCHEC(S)" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -226,6 +230,67 @@ func _npcs() -> void:
 		check_line_nonempty(l1._chat_line())
 	n1.queue_free()
 	n2.queue_free()
+
+
+func _memory() -> void:
+	print("[mémoire PNJ]")
+	var id := "test_mem"
+	check(NpcMemory.personal(id) == 0, "départ neutre")
+	NpcMemory.add_rep(id, 12)
+	check(NpcMemory.tier_name(id) == "ami" and NpcMemory.price_mult(id) < 1.0, "ami : prix réduits")
+	NpcMemory.add_rep(id, -60)
+	check(NpcMemory.refuses_trade(id) and NpcMemory.price_mult(id) > 1.0, "ennemi : refuse le commerce")
+	NpcMemory.add_site_rep("aldermere", -15)
+	check(NpcMemory.effective("autre", "aldermere") < 0, "la réputation du site pèse sur les inconnus")
+	GameState.flags["npc_mem"] = {}
+	GameState.flags["site_rep"] = {}
+	check(NpcMemory.personal(id) == 0, "réinitialisation")
+
+
+func _festivals() -> void:
+	print("[fêtes]")
+	WorldClock.set_time(12.0, 8)         # jour 8 : printemps, semailles
+	SeasonManager._recompute()
+	check(SeasonalEvents.active() == "semailles", "fête des semailles au jour 8")
+	WorldClock.set_time(12.0, 11)
+	check(SeasonalEvents.active() == "", "pas de fête au jour 11")
+	check(not SeasonalEvents.next_festival().is_empty(), "prochaine fête connue")
+
+
+func _domain() -> void:
+	print("[domaine]")
+	var wg: WorldGen = GameState.worldgen
+	check(wg.domain_pos != Vector2.INF, "emplacement du domaine trouvé")
+	if wg.domain_pos != Vector2.INF:
+		check(wg.in_domain(wg.domain_pos.x, wg.domain_pos.y), "centre dans le domaine")
+		check(wg.site_pos("aldermere").distance_to(wg.domain_pos) > 100.0, "domaine hors du village")
+	Inventory.gold = 5000
+	check(DomainDB.buy() and DomainDB.owned() and Inventory.gold == 4400, "achat de la terre (600 or)")
+	check(DomainDB.start_build("garden") and DomainDB.status("garden") == "building", "jardin commandé")
+	WorldClock.set_time(8.0, WorldClock.day + 1)
+	check(DomainDB.built("garden"), "jardin construit le lendemain")
+	GameState.flags.erase("domain")
+
+
+func _regions() -> void:
+	print("[régions]")
+	var wg: WorldGen = GameState.worldgen
+	for id in RegionDB.IDS:
+		var r: Dictionary = RegionDB.REGIONS[id]
+		var c: Vector2 = r["pos"]
+		check(wg.in_bounds(c.x, c.y, float(r["radius"]) * 0.5), "%s dans les limites du monde" % id)
+		check(RegionDB.weight(id, c.x, c.y) > 0.99 and RegionDB.weight(id, c.x + 400.0, c.y + 400.0) < 0.01, "%s : poids 1 au centre, 0 loin" % id)
+		check(wg.site_pos("aldermere").distance_to(c) > float(r["radius"]), "%s ne recouvre pas Aldermere" % id)
+		check(RegionManager.spot_count(id) >= 6, "%s : ressources placées (%d)" % [id, RegionManager.spot_count(id)])
+		for d in RegionDB.RESOURCES[id]:
+			check(ItemDB.get_item(d["item"]) != null, "objet %s existe" % d["item"])
+	check(RegionDB.pick(0.0, 0.0) == "", "pas de région au centre du monde")
+	RegionManager.blend["frozen"] = 1.0
+	check(RegionManager.temp_offset() < -10.0, "Val Gelé : température très basse")
+	check(RegionManager.mix_snow(0.0) > 0.99, "Val Gelé : neige permanente")
+	RegionManager.blend["frozen"] = 0.0
+	check(RegionManager.temp_offset() == 0.0, "retour au climat normal")
+	check(RecipeDB.for_station("kitchen").any(func(rc): return rc["id"] == "mushroom_stew"), "recette ragoût de champignons")
 
 
 func check_line_nonempty(t: String) -> void:

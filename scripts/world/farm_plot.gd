@@ -130,7 +130,7 @@ func _sow() -> void:
 
 func _harvest(cid: String) -> void:
 	var crop := CropDB.get_crop(cid)
-	var n: int = int(crop["yield"]) + (1 if randf() < 0.35 else 0)
+	var n: int = int(crop["yield"]) + (1 if randf() < 0.35 else 0) + (1 if plot_id.begins_with("dom_") else 0)   # potager du domaine : +1
 	Inventory.add(String(crop["item"]), n)
 	var seed_back := randf() < 0.5
 	if seed_back:

@@ -39,6 +39,7 @@ func start(npc: Node) -> void:
 		return
 	_npc = npc
 	open()
+	NpcMemory.on_talk(npc)
 	EventBus.talked_to.emit(npc.npc_id)
 	_show(DialogueDB.get_dialogue(npc))
 
