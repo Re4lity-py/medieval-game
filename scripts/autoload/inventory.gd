@@ -115,7 +115,7 @@ func ranged_damage() -> float:
 
 func defense() -> float:
 	var it := ItemDB.get_item(equipped["armor"])
-	return it.defense if it != null else 0.0
+	return (it.defense if it != null else 0.0) + Companions.defense_bonus()
 
 
 func to_dict() -> Dictionary:

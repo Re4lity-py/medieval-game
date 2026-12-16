@@ -15,9 +15,11 @@ const BITE_WINDOW := 1.25            # secondes pour ferrer
 const MILESTONES := {10: 60, 25: 150, 50: 400}    # nb de prises -> or
 
 # poisson -> poids de base
+const SEA_WEIGHTS := {"mackerel": 50.0, "sea_bass": 32.0, "tuna": 8.0}
 const FISH_WEIGHTS := {"trout": 45.0, "carp": 30.0, "pike": 18.0, "golden_carp": 1.5}
 
 var spot_id := ""
+var sea := false                      # coin de pêche en mer (port) : autres poissons
 var cast_target := Vector3.ZERO      # point sur l'eau (monde)
 var phase: int = Phase.IDLE
 var _timer := 0.0
@@ -124,7 +126,7 @@ func _reel_in(msg: String) -> void:
 
 
 func _catch() -> void:
-	var fish := roll_fish()
+	var fish := roll_fish(sea)
 	phase = Phase.IDLE
 	_show_line(false)
 	Inventory.add(fish, 1)
@@ -146,16 +148,20 @@ func _catch() -> void:
 
 
 ## Tirage du poisson selon l'heure et la météo.
-static func roll_fish() -> String:
-	var w: Dictionary = FISH_WEIGHTS.duplicate()
+static func roll_fish(at_sea: bool = false) -> String:
+	var w: Dictionary = (SEA_WEIGHTS if at_sea else FISH_WEIGHTS).duplicate()
 	var h := WorldClock.hour
 	if h >= 19.0 or h <= 5.0:
-		w["pike"] *= 1.8                 # le brochet chasse à la tombée de la nuit
-		w["golden_carp"] *= 3.0
-	elif h >= 5.0 and h <= 8.0:
+		if at_sea:
+			w["tuna"] *= 2.0             # le thon remonte la nuit
+		else:
+			w["pike"] *= 1.8             # le brochet chasse à la tombée de la nuit
+			w["golden_carp"] *= 3.0
+	elif h >= 5.0 and h <= 8.0 and not at_sea:
 		w["trout"] *= 1.5                # truites à l'aube
 	if WeatherManager.state == WeatherManager.State.RAIN or WeatherManager.state == WeatherManager.State.STORM:
-		w["carp"] *= 1.4
+		if not at_sea:
+			w["carp"] *= 1.4
 	var total := 0.0
 	for k in w.keys():
 		total += float(w[k])

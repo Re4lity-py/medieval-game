@@ -17,5 +17,5 @@ func _ready() -> void:
 	mat.shader = load("res://shaders/water.gdshader")
 	material_override = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	position = Vector3(WorldGen.WORLD_CENTER, WorldGen.WATER_LEVEL, WorldGen.WORLD_CENTER)
+	position = Vector3(WorldGen.WORLD_MID, WorldGen.WATER_LEVEL, WorldGen.WORLD_MID)
 	extra_cull_margin = 100.0

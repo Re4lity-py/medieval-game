@@ -19,12 +19,13 @@ const INITIAL_STOCK := {
 		"seed_wheat": 12, "seed_carrot": 12, "seed_cabbage": 10, "seed_pumpkin": 8, "flour": 6, "carrot": 6, "cabbage": 4},
 	"smith_gareth": {"sword_iron": 3, "sword_knight": 1, "bow_long": 1, "mail": 2, "plate": 1, "arrow": 120, "pickaxe": 6, "coal": 20, "iron_ingot": 2},
 	"innkeeper_tom": {"bread": 15, "cheese": 8, "apple": 10, "fishing_rod": 3},
+	"merchant_maelis": {"trout": 8, "mackerel": 14, "sea_bass": 8, "smoked_fish": 12, "sea_salt": 25, "fishing_rod": 4, "bread": 10, "healing_potion": 4},
 	"hunter_wulf": {"bow_hunter": 2, "bow_long": 1, "arrow": 200, "apple": 8, "fishing_rod": 2},
 }
 
 # Modificateur de prix par lieu (économie simple : le château est plus cher, les hameaux moins)
 const SITE_PRICE_MOD := {
-	"aldermere": 1.0, "brookham": 0.95, "stonefield": 0.9, "ravenhollow": 0.9, "castle": 1.25,
+	"aldermere": 1.0, "brookham": 0.95, "stonefield": 0.9, "ravenhollow": 0.9, "castle": 1.25, "port_sel": 1.05,
 }
 
 
@@ -175,3 +176,15 @@ static func _build() -> void:
 	_def("frost_crystal", "Cristal de givre", "Un éclat de glace qui ne fond jamais. Les alchimistes l'achètent cher.", X, 70, {"color": Color(0.7, 0.9, 1.0)})
 	_def("winterberry", "Baies d'hiver", "Acides et vives. Rendent 12 points de vie.", C, 6, {"heal": 12.0, "color": Color(0.75, 0.15, 0.2)})
 	_def("mushroom_stew", "Ragoût de champignons", "Riche et terreux. Rend 40 PV et donne +15 % de dégâts pendant 90 s.", C, 28, {"heal": 40.0, "buff": "strength", "buff_time": 90.0, "color": Color(0.6, 0.45, 0.3)})
+	# --- V1.6 : trouvailles sous-marines ---
+	_def("pearl", "Perle de rivière", "Une perle nacrée, nichée dans une moule du fond.", X, 45, {"color": Color(0.95, 0.95, 1.0)})
+	_def("old_coin", "Pièce ancienne", "Une pièce d'un royaume que plus personne ne nomme.", X, 25, {"color": Color(0.95, 0.8, 0.3)})
+	_def("ancient_idol", "Idole engloutie", "Une figurine de pierre verte, tiède au toucher. Les collectionneurs la paient cher.", X, 140, {"color": Color(0.5, 0.95, 0.85)})
+	_def("captain_ring", "Anneau du capitaine", "Une chevalière d'argent usée, gravée « E. V. ». Quelqu'un a pleuré en la cherchant.", X, 5, {"color": Color(1.0, 0.85, 0.4)})
+	# --- V1.7 : la mer ---
+	_def("mackerel", "Maquereau", "Un poisson de mer vif et luisant. Rend 14 points de vie.", C, 8, {"heal": 14.0, "color": Color(0.35, 0.55, 0.65)})
+	_def("sea_bass", "Bar", "Un beau poisson de mer, à la chair fine. Rend 20 points de vie.", C, 14, {"heal": 20.0, "color": Color(0.6, 0.65, 0.7)})
+	_def("tuna", "Thon", "Gros comme un chien, fort comme un bœuf. Rend 32 points de vie.", C, 28, {"heal": 32.0, "color": Color(0.3, 0.35, 0.55)})
+	_def("smoked_fish", "Poisson fumé", "Salé, fumé, il se garde des semaines. Rend 30 points de vie.", C, 14, {"heal": 30.0, "color": Color(0.7, 0.5, 0.3)})
+	_def("sea_salt", "Sel marin", "Récolté dans les marais salants de la côte. Une denrée précieuse.", X, 6, {"color": Color(0.95, 0.95, 0.95)})
+

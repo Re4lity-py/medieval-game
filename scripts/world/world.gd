@@ -16,6 +16,8 @@ var fishing: FishingManager
 var farms: FarmManager
 var festivals: FestivalManager
 var domain: DomainManager
+var wrecks: WreckManager
+var companions: CompanionManager
 
 
 ## progress : Callable(text, fraction). Retourne true si tout s'est bien passé.
@@ -92,6 +94,12 @@ func build(progress: Callable) -> bool:
 	domain = DomainManager.new()
 	domain.wg = wg
 	add_child(domain)
+	wrecks = WreckManager.new()
+	wrecks.wg = wg
+	add_child(wrecks)
+	companions = CompanionManager.new()
+	companions.wg = wg
+	add_child(companions)
 
 	# Attente : végétation proche, village de départ, collision du terrain
 	var frames := 0

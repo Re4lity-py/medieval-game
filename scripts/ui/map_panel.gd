@@ -3,7 +3,7 @@ extends MenuPage
 ## Onglet Carte du monde (touche M ou Verr. Maj.). L'image (relief ombré, eau, routes) est calculée UNE fois
 ## dans un thread à partir de WorldGen ; les marqueurs (joueur, cheval, sites) sont dessinés en direct.
 
-const MAP_PX := 256          # résolution de l'image (≈ 9 m par pixel)
+const MAP_PX := 320          # résolution de l'image (≈ 10 m par pixel)
 const VIEW_PX := 520.0       # taille affichée (le menu tient dans une fenêtre 1280x720)
 const MIN_VIEW := 360.0      # taille minimale si la fenêtre est petite
 

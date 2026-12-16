@@ -8,12 +8,17 @@ extends RefCounted
 ##
 ## Les instances sont en LECTURE SEULE après _init : on peut donc les partager entre threads.
 ##
-## Repère : le monde couvre x,z ∈ [WORLD_MIN, WORLD_MAX] = [-1024, 1280] (2304 m = 9 régions de 256 m).
+## Repère : le monde couvre x,z ∈ [WORLD_MIN, WORLD_MAX] = [-1024, 2048] (3072 m = 12 régions de 256 m).
+## V1.7 : le monde d'origine ([-1024, 1280]) est entouré de montagnes au nord et à l'ouest ; au sud et à l'est
+## s'étend la MER (côte : coast_dist), où se jette la rivière. Le joueur est limité à PLAY_MAX (au large).
 
 const WORLD_MIN := -1024.0
-const WORLD_SIZE := 2304
-const WORLD_MAX := 1280.0
-const WORLD_CENTER := 128.0
+const WORLD_SIZE := 3072
+const WORLD_MAX := 2048.0
+const LAND_MAX := 1280.0            # limite de l'ancien monde (placement des points d'intérêt, pêche)
+const PLAY_MAX := 1560.0            # limite jouable au sud / à l'est (au large)
+const WORLD_CENTER := 128.0         # centre de l'ancien monde (anneau de montagnes)
+const WORLD_MID := 512.0            # centre du monde agrandi (plan d'eau)
 const WATER_LEVEL := 10.0
 const RIVER_HALF_WIDTH := 9.0
 const FORDS: Array[float] = [-15.0, 300.0]   # z des gués (points de passage de la rivière)
@@ -28,6 +33,7 @@ const SITE_DEFS: Array[Dictionary] = [
 	{"id": "ruins_1", "name": "Ruines de Vaelmor", "type": "ruins", "pos": Vector2(-640, -150), "radius": 40.0, "min_h": 14.0, "houses": 0},
 	{"id": "ruins_2", "name": "Ruines de la Tour Brisée", "type": "ruins", "pos": Vector2(850, 100), "radius": 35.0, "min_h": 14.0, "houses": 0},
 	{"id": "ruins_3", "name": "Ruines du Pont", "type": "ruins", "pos": Vector2(200, 900), "radius": 35.0, "min_h": 14.0, "houses": 0},
+	{"id": "port_sel", "name": "Port-Sel", "type": "village", "pos": Vector2(300, 1139), "radius": 48.0, "min_h": 14.0, "houses": 9},
 ]
 
 ## Points d'intérêt générés (types, nombre, rayon, noms). Placés de façon déterministe par _define_pois().
@@ -118,6 +124,20 @@ static func river_dist(x: float, z: float) -> float:
 	return absf(x - river_x(z)) / sqrt(1.0 + s * s)
 
 
+## Côte sud : z de la plage en fonction de x ; côte est : x en fonction de z.
+static func coast_z(x: float) -> float:
+	return 1180.0 + 45.0 * sin(x * 0.0045 + 0.5) + 25.0 * sin(x * 0.013 + 2.0)
+
+
+static func coast_x(z: float) -> float:
+	return 1330.0 + 40.0 * sin(z * 0.005 + 1.0) + 20.0 * sin(z * 0.014)
+
+
+## Distance signée au rivage (m) : > 0 sur la terre, < 0 en mer.
+static func coast_dist(x: float, z: float) -> float:
+	return _smin(coast_z(x) - z, coast_x(z) - x, 60.0)
+
+
 static func ford_factor(z: float) -> float:
 	var best := 0.0
 	for fz in FORDS:
@@ -139,8 +159,8 @@ func _natural_height(x: float, z: float) -> float:
 		h += hl * hl * 45.0
 	h += _detail.get_noise_2d(x, z) * 1.2
 
-	# Anneau de montagnes : mur naturel autour du monde
-	var e := maxf(absf(x - WORLD_CENTER), absf(z - WORLD_CENTER)) / 1152.0
+	# Anneau de montagnes : mur naturel au nord et à l'ouest (au sud et à l'est : la mer, V1.7)
+	var e := maxf((WORLD_CENTER - x) / 1152.0, (WORLD_CENTER - z) / 1152.0)
 	if e > 0.72:
 		var t := smoothstep(0.72, 1.0, e)
 		h += t * t * 140.0 + t * 30.0
@@ -153,6 +173,12 @@ func _natural_height(x: float, z: float) -> float:
 		var bed := lerpf(WATER_LEVEL - 2.5, WATER_LEVEL - 0.45, ford_factor(z))
 		var w := 1.0 - smoothstep(RIVER_HALF_WIDTH * 0.4, RIVER_HALF_WIDTH * 1.1, d)
 		h = lerpf(h, bed, w)
+	# Côte (V1.7) : plage en pente douce puis fond marin ; la rivière se jette dans la mer
+	var cs := coast_dist(x, z)
+	if cs < 0.0:
+		return maxf(WATER_LEVEL + 0.6 + cs * 0.1, 1.0) + _detail.get_noise_2d(x, z) * 0.35 * clampf(-cs / 40.0, 0.0, 1.0)
+	if cs < 320.0:
+		h = _smin(h, WATER_LEVEL + 0.6 + cs * 0.1 + cs * cs * 0.0006, 8.0)
 	return h
 
 
@@ -262,7 +288,7 @@ func _poi_candidate(rng: RandomNumberGenerator, typ: String) -> Vector2:
 		var off := 14.0 if typ == "shrine" else 30.0
 		var perp := Vector2(-dir.y, dir.x) * (off if rng.randf() < 0.5 else -off)
 		return a + perp
-	return Vector2(rng.randf_range(WORLD_MIN + 150.0, WORLD_MAX - 150.0), rng.randf_range(WORLD_MIN + 150.0, WORLD_MAX - 150.0))
+	return Vector2(rng.randf_range(WORLD_MIN + 150.0, LAND_MAX - 150.0), rng.randf_range(WORLD_MIN + 150.0, LAND_MAX - 150.0))
 
 
 func _poi_ok(p: Vector2, typ: String, r: float, taken: Array[Vector2], same_type: Array) -> bool:
@@ -474,6 +500,7 @@ func _build_roads() -> void:
 	roads.append(_make_road([ald, Vector2(-200, 250), sto]))
 	roads.append(_make_road([ald, Vector2(-120, -250), rav]))
 	roads.append(_make_road([cas, Vector2(640, 100), bro]))
+	roads.append(_make_road([bro, Vector2(470, 820), site_pos("port_sel")]))
 
 
 func _make_road(waypoints: Array[Vector2]) -> PackedVector2Array:

@@ -23,6 +23,7 @@ var _prompt: Label
 var _notifs: VBoxContainer
 var _cross: Crosshair
 var _flash: ColorRect
+var _breath: ProgressBar
 
 
 func _ready() -> void:
@@ -37,8 +38,11 @@ func _ready() -> void:
 	_health = UIStyle.bar(Color(0.78, 0.15, 0.15), 280, 18)
 	_stamina = UIStyle.bar(Color(0.85, 0.7, 0.2), 220, 10)
 	_horse = UIStyle.bar(Color(0.45, 0.6, 0.85), 220, 10)
+	_breath = UIStyle.bar(Color(0.45, 0.85, 0.95), 220, 10)
+	_breath.visible = false
 	tl.add_child(_health)
 	tl.add_child(_stamina)
+	tl.add_child(_breath)
 	tl.add_child(_horse)
 
 	# --- haut droite : horloge / météo ---
@@ -102,6 +106,8 @@ func _process(_delta: float) -> void:
 		return
 	_health.value = p.health.fraction() * 100.0
 	_stamina.value = p.stamina
+	_breath.visible = Diving.breath < Diving.max_breath() - 0.2
+	_breath.value = Diving.breath / Diving.max_breath() * 100.0
 	var horse: Horse = p.mounted_horse as Horse
 	_horse.visible = horse != null
 	if horse != null:

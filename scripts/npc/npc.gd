@@ -135,6 +135,7 @@ func _ready() -> void:
 		health.max_health = 90.0        # Cendrés ordinaires
 		health.current = 90.0
 	if hostile:
+		add_to_group("hostile_npcs")
 		NetManager.register_npc(self)
 		if NetManager.is_client():
 			puppet = true

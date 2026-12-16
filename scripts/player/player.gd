@@ -331,7 +331,11 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer = 0.0
 		_coyote = 0.0
 		_play_anim("jump")
-	if not is_on_floor():
+	if Diving.in_deep and not ui_blocked and Input.is_action_pressed("jump"):
+		velocity.y = move_toward(velocity.y, 3.2, 30.0 * delta)              # nage vers la surface (V1.6)
+	elif Diving.in_deep and not is_on_floor():
+		velocity.y = move_toward(velocity.y, -2.2, 12.0 * delta)             # on coule doucement
+	elif not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	elif velocity.y < 0.0:
 		velocity.y = 0.0
@@ -379,8 +383,8 @@ func _update_visual_facing(delta: float, wish: Vector3, moving: bool, cam_yaw: f
 ## (ex. collision Terrain3D pas encore générée juste après la téléportation).
 func _apply_world_safety() -> void:
 	var p := global_position
-	p.x = clampf(p.x, WorldGen.WORLD_MIN + 25.0, WorldGen.WORLD_MAX - 25.0)
-	p.z = clampf(p.z, WorldGen.WORLD_MIN + 25.0, WorldGen.WORLD_MAX - 25.0)
+	p.x = clampf(p.x, WorldGen.WORLD_MIN + 25.0, WorldGen.PLAY_MAX)
+	p.z = clampf(p.z, WorldGen.WORLD_MIN + 25.0, WorldGen.PLAY_MAX)
 	var gh := GameState.height_at(p.x, p.z)
 	if p.y < gh - 1.5:
 		p.y = gh + 0.6

@@ -25,7 +25,7 @@ func _build_candidates() -> void:
 		return
 	var z := WorldGen.WORLD_MIN + 120.0
 	var i := 0
-	while z < WorldGen.WORLD_MAX - 120.0:
+	while z < WorldGen.LAND_MAX - 120.0:
 		var jitter := float((i * 37) % 23) - 11.0
 		var zz := z + jitter
 		var side := 1.0 if (i % 2 == 0) else -1.0

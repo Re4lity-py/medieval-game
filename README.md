@@ -125,7 +125,7 @@ Le créateur de la partie l'**héberge sur son PC** (il joue aussi), en **TCP** 
 - **Partagé** : positions/animations des joueurs (15 Hz, interpolées), personnage choisi, cheval des autres joueurs, heure et météo (autorité de l'hôte), PNJ hostiles (bandits : simulés par l'hôte, « marionnettes » chez les clients ; les coups des clients sont envoyés à l'hôte, qui renvoie la mort et les récompenses au tueur), chat (T / Entrée), liste des joueurs avec ping.
 - **Local à chaque joueur** : inventaire, quêtes, coffres, portes, boutiques, villageois. La **sauvegarde est désactivée en ligne**. Les bandits déjà tués par l'hôte sont transmis aux joueurs qui le rejoignent.
 - **Sécurité de base** : version / protocole / mot de passe / capacité vérifiés par l'hôte, éjection si pas de « hello » sous 6 s, anti-spam du chat, coups de PNJ validés (distance, cadence, plafond de dégâts), pseudos assainis.
-- **Versions** : `PROTOCOL_VERSION` = 3, `GAME_VERSION` = « 1.5 » (le mode relais ne change pas le protocole de jeu) : les versions précédentes (ENet/UDP, Steam) ne sont pas compatibles.
+- **Versions** : `PROTOCOL_VERSION` = 3, `GAME_VERSION` = « 1.7 » (le mode relais ne change pas le protocole de jeu) : les versions précédentes (ENet/UDP, Steam) ne sont pas compatibles.
 - **Tests** : `res://tools/net_test.tscn` (unitaire), `cd server && npm test` (relais) et `tools/net_e2e.sh` (bout en bout réel en processus séparés : direct puis via le relais, sur 127.0.0.1). **Non testé** : redirection de port sur une vraie box, pare-feu, relais hébergé sur un vrai serveur, Internet réel.
 - Limites : l'hôte est le serveur (s'il quitte, la session se ferme) ; par Internet, il doit rediriger un port TCP (ou passer par un VPN) ; pas de liste de parties publiques (il n'y a volontairement aucun annuaire : on rejoint avec une adresse ou un lien de relais).
 
@@ -210,3 +210,10 @@ Saisons de 12 jours (feuillage, neige, jours longs/courts, température), mété
 
 ## V1.5 : domaine, mémoire des PNJ, fêtes saisonnières, nouvelles régions
 Acheter une terre à Edmund (600 or) et y construire maison, jardin, poulailler, verger, cuisine et forge ; des PNJ qui se souviennent de vos actes (prix, accueil, refus) ; quatre fêtes saisonnières avec étals et concours ; trois régions à l'ambiance distincte (marais, landes, vallée gelée) avec ressources à cueillir. Les régions n'agrandissent pas la carte, elles la différencient. Détails dans **`docs/VERSIONS.md`**. Rendu non vérifié à l'écran.
+
+## V1.6 : exploration sous-marine, compagnons PNJ
+Plonger dans la rivière (souffle, nage, épaves avec coffres et trouvailles uniques) et recruter jusqu'à deux compagnons (Maëlle, Oswin, Isolde) qui suivent, combattent et racontent leur histoire en trois chapitres. Détails et limites dans **`docs/VERSIONS.md`**. Rendu non vérifié à l'écran.
+
+## V1.7 : monde agrandi, mer et village portuaire
+Monde de 3072 m avec la mer au sud et à l'est, rivière qui se jette dans la mer, village portuaire **Port-Sel** (pontons, bateaux, phare, pêche en mer, marchands) et épaves au large. Détails, compatibilité (nouvelle partie recommandée) et limites dans **`docs/VERSIONS.md`**. Rendu non vérifié à l'écran.
+
