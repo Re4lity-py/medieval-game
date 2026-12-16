@@ -73,8 +73,23 @@
 - Chacun a une histoire en 3 chapitres débloqués par la **confiance** (réputation de NpcMemory : voyages, combats, conversations, cadeaux). Le chapitre 3 demande un acte : découvrir le marais de Morne (Maëlle), posséder un domaine (Oswin), rapporter l'anneau du capitaine trouvé dans la première épave (Isolde). Chaque chapitre donne une récompense.
 - **Limites** : les compagnons ne fonctionnent qu'en solo ou sur l'hôte (pas chez les clients en ligne) ; les attaques ne lancent pas de projectile visible ; rendu, animations et équilibrage non vérifiés à l'écran.
 
+## V1.7 : monde agrandi, mer et village portuaire
+
+**Monde agrandi** (`scripts/world/world_gen.gd`)
+- Le monde passe de 2304 m à **3072 m** (12 x 12 régions de 256 m). L'ancien monde ([-1024, 1280]) garde ses montagnes au nord et à l'ouest ; au **sud et à l'est s'étend la mer** (côte sinueuse : `coast_z`, `coast_x`, `coast_dist`), avec plage en pente douce puis fonds de 0 à 9 m.
+- La rivière coule désormais jusqu'à la côte et se jette dans la mer. Le plan d'eau est recentré sur le nouveau monde. Le joueur et le cheval peuvent aller jusqu'à `PLAY_MAX` (230 m au large de la côte est, ~350 m au sud).
+- Le cache du terrain est invalidé (`CACHE_VERSION` 3) : la première génération est plus longue (terrain 1,8 fois plus grand). Les plages et petits fonds sont peints en sable.
+- **Compatibilité** : le relief et les villages d'origine sont conservés (les montagnes du sud et de l'est laissent place à la côte), mais les points d'intérêt générés au hasard peuvent changer de place sur une graine existante ; une **nouvelle partie** est recommandée.
+
+**Port-Sel** (`scripts/world/port_builder.gd`, `port_prop.gd`)
+- Village portuaire au bord de la mer (9 maisons), relié à Brookham par une route. Deux pontons sur pilotis qui avancent en mer, avec garde-corps, torches et caisses ; bateaux amarrés qui tanguent ; voilier qui croise au large ; **phare** dont le faisceau tourne la nuit.
+- PNJ : Aldous (maître du port : rumeurs sur les épaves, rachète perles, pièces anciennes et idoles à +30 %), Maëlis la poissonnière (boutique : poissons, sel, poisson fumé, cannes), marins et gardes.
+- **Pêche en mer** : un coin de pêche au bout de chaque ponton (maquereau, bar, thon). Nouveaux objets : maquereau, bar, thon, poisson fumé, sel marin.
+- La plongée fonctionne en mer : de nouvelles épaves reposent au large.
+- **Limites** : on peut marcher sur le fond marin (pas de bateau jouable) ; rendu, éclairage du phare et équilibrage non vérifiés à l'écran.
+
 ## Tests
-`godot --headless --path . res://tools/v13_v14_test.tscn` : saisons, météo, cultures, cuisine, économie, placement des champs, PNJ, mémoire des PNJ, fêtes, domaine, régions, plongée, compagnons (code de sortie 0 si tout passe). Lancer d'abord `godot --headless --path . --import` une fois. **Non testé** : le rendu (shaders saisonniers, neige, parcelles), les valeurs d'équilibrage et le jeu en ligne.
+`godot --headless --path . res://tools/v13_v14_test.tscn` : saisons, météo, cultures, cuisine, économie, placement des champs, PNJ, mémoire des PNJ, fêtes, domaine, régions, plongée, compagnons, côte, mer et port (code de sortie 0 si tout passe). Lancer d'abord `godot --headless --path . --import` une fois. **Non testé** : le rendu (shaders saisonniers, neige, parcelles), les valeurs d'équilibrage et le jeu en ligne.
 
 ## Compatibilité
 - `GAME_VERSION` passe à « 1.4 » (la météo a un nouvel état) : les parties en ligne exigent la même version des deux côtés.

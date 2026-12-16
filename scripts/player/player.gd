@@ -383,8 +383,8 @@ func _update_visual_facing(delta: float, wish: Vector3, moving: bool, cam_yaw: f
 ## (ex. collision Terrain3D pas encore générée juste après la téléportation).
 func _apply_world_safety() -> void:
 	var p := global_position
-	p.x = clampf(p.x, WorldGen.WORLD_MIN + 25.0, WorldGen.WORLD_MAX - 25.0)
-	p.z = clampf(p.z, WorldGen.WORLD_MIN + 25.0, WorldGen.WORLD_MAX - 25.0)
+	p.x = clampf(p.x, WorldGen.WORLD_MIN + 25.0, WorldGen.PLAY_MAX)
+	p.z = clampf(p.z, WorldGen.WORLD_MIN + 25.0, WorldGen.PLAY_MAX)
 	var gh := GameState.height_at(p.x, p.z)
 	if p.y < gh - 1.5:
 		p.y = gh + 0.6

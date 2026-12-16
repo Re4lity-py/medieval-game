@@ -31,6 +31,7 @@ func _ready() -> void:
 	_regions()
 	_diving()
 	await _companions()
+	await _sea()
 	print("== %s ==" % ("TOUT PASSE" if _fails == 0 else "%d ÉCHEC(S)" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -401,6 +402,89 @@ func _companions() -> void:
 	comp.queue_free()
 	player_stub.queue_free()
 	GameState.flags.erase("comp")
+
+
+func _sea() -> void:
+	print("[mer et port]")
+	var wg: WorldGen = GameState.worldgen
+	check(WorldGen.WORLD_SIZE % 256 == 0, "monde aligné sur la grille de régions (%d m)" % WorldGen.WORLD_SIZE)
+	check(wg.site_by_id.has("port_sel"), "Port-Sel existe")
+	# côte : terre au nord du rivage, mer au sud et à l'est
+	check(wg.height_at(300.0, 600.0) > WorldGen.WATER_LEVEL + 1.0, "l'intérieur des terres est au sec")
+	check(wg.height_at(300.0, 1500.0) < WorldGen.WATER_LEVEL - 3.0, "mer au sud (profondeur %.1f m)" % (WorldGen.WATER_LEVEL - wg.height_at(300.0, 1500.0)))
+	check(wg.height_at(1600.0, 200.0) < WorldGen.WATER_LEVEL - 3.0, "mer à l'est")
+	check(wg.height_at(-900.0, 600.0) > WorldGen.WATER_LEVEL and wg.height_at(100.0, -950.0) > WorldGen.WATER_LEVEL, "montagnes à l'ouest et au nord")
+	# plage : le rivage se trouve entre les deux
+	var shore := PortBuilder.shore_dz(wg, wg.site_pos("port_sel"))
+	check(shore > 40.0 and shore < 140.0, "rivage à %d m au sud de Port-Sel" % int(shore))
+	var ps: Vector2 = wg.site_pos("port_sel")
+	check(wg.height_at(ps.x, ps.y) > WorldGen.WATER_LEVEL + 3.0, "le village est au sec (%.1f m)" % wg.height_at(ps.x, ps.y))
+	var bad := 0
+	for hp in wg.house_plans["port_sel"]:
+		var q: Vector2 = hp["pos"]
+		if wg.height_at(q.x, q.y) < WorldGen.WATER_LEVEL + 1.5:
+			bad += 1
+	check(bad == 0 and wg.house_plans["port_sel"].size() >= 6, "toutes les maisons du port sont hors de l'eau (%d)" % wg.house_plans["port_sel"].size())
+	# la route relie Brookham à Port-Sel et ne finit pas dans l'eau
+	var road: PackedVector2Array = wg.roads[wg.roads.size() - 1]
+	var end: Vector2 = road[road.size() - 1]
+	check(end.distance_to(ps) < 5.0 and wg.height_at(end.x, end.y) > WorldGen.WATER_LEVEL, "route Brookham - Port-Sel")
+	# la rivière se jette dans la mer
+	var rx := WorldGen.river_x(1100.0)
+	check(wg.height_at(rx, 1100.0) < WorldGen.WATER_LEVEL, "la rivière coule jusqu'à la côte")
+	# limites : jouables jusqu'au large, pas au-delà
+	check(WorldGen.PLAY_MAX > WorldGen.coast_z(300.0) + 100.0 and WorldGen.PLAY_MAX < WorldGen.WORLD_MAX - 300.0, "limite jouable au large")
+	# villages d'origine inchangés : pas dans l'eau
+	for id in ["aldermere", "brookham", "stonefield", "ravenhollow", "castle"]:
+		var sp: Vector2 = wg.site_pos(id)
+		check(wg.height_at(sp.x, sp.y) > WorldGen.WATER_LEVEL + 2.0, "%s hors de l'eau" % id)
+	# fonds : jamais sous 0 m, profondeur de plongée suffisante
+	var deepest := 1e9
+	for k in 40:
+		deepest = minf(deepest, wg.height_at(300.0 + float(k) * 20.0, 1500.0))
+	check(deepest >= 0.0 and deepest < WorldGen.WATER_LEVEL - 5.0, "fond marin entre 0 et 5 m (%.1f)" % deepest)
+	# PNJ et marchands
+	var ids: PackedStringArray = []
+	for n in NpcDB.roster("port_sel"):
+		ids.append(String(n["id"]))
+	check(ids.has("harbor_aldous") and ids.has("merchant_maelis"), "PNJ du port : %d" % ids.size())
+	check(ItemDB.get_stock("merchant_maelis").has("mackerel"), "la poissonnière vend du poisson de mer")
+	check(FishingSpot.SEA_WEIGHTS.has("tuna") and ItemDB.get_item("tuna") != null, "pêche en mer : thon, bar, maquereau")
+	var fish := {}
+	for i in 200:
+		fish[FishingSpot.roll_fish(true)] = true
+	check(not fish.has("trout") and fish.has("mackerel"), "poissons de mer seulement en mer")
+	# épaves en mer
+	var wm := WreckManager.new()
+	wm.wg = wg
+	add_child(wm)
+	var at_sea := 0
+	for s in wm.sites():
+		var c2: Vector2 = s["pos"]
+		if WorldGen.coast_dist(c2.x, c2.y) < 0.0:
+			at_sea += 1
+	check(at_sea >= 1, "au moins une épave en mer (%d)" % at_sea)
+	wm.queue_free()
+	# construction du décor du port
+	var site: Dictionary = wg.site_by_id["port_sel"]
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = Vector3(ps.x, float(site["height"]), ps.y)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var info := {"houses": [], "stalls": [], "plaza": root.global_position, "camp": []}
+	PortBuilder.build(site, root, rng, info, wg)
+	await get_tree().process_frame
+	check(root.get_child_count() > 40, "décor du port construit (%d éléments)" % root.get_child_count())
+	check((info["piers"] as Array).size() == 2, "deux pontons")
+	check(root.get_node_or_null("Phare") != null and root.get_node_or_null("Phare/PhareFaisceau") != null, "phare avec faisceau")
+	check(root.get_node_or_null("boat_a") != null and root.get_node_or_null("ship_far") != null, "bateaux amarrés et voilier au large")
+	var spots := 0
+	for ch in root.get_children():
+		if ch is FishingSpot and (ch as FishingSpot).sea:
+			spots += 1
+	check(spots == 2, "deux coins de pêche en mer")
+	root.queue_free()
 
 
 func check_line_nonempty(t: String) -> void:

@@ -34,6 +34,11 @@ static func roster(site_id: String) -> Array:
 		"ravenhollow":
 			r.append(_npc("hunter_wulf", "Wulf le chasseur", "merchant", "village"))
 			r.append_array(_group("rav_v", 2, "villager", "village", 3))
+		"port_sel":
+			r.append(_npc("harbor_aldous", "Aldous, maître du port", "elder", "village"))
+			r.append(_npc("merchant_maelis", "Maëlis la poissonnière", "merchant", "village"))
+			r.append_array(_group("port_v", 5, "villager", "village", 16))
+			r.append_array(_group("port_g", 2, "guard", "village", 24))
 		"ruins_1":
 			r.append_array(_group("bandit_a", 4, "bandit", "bandit", 0))
 		"ruins_2":

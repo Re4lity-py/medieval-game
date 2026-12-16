@@ -177,8 +177,8 @@ func _physics_process(delta: float) -> void:
 
 	# Sécurité monde / terrain
 	var p := global_position
-	p.x = clampf(p.x, WorldGen.WORLD_MIN + 25.0, WorldGen.WORLD_MAX - 25.0)
-	p.z = clampf(p.z, WorldGen.WORLD_MIN + 25.0, WorldGen.WORLD_MAX - 25.0)
+	p.x = clampf(p.x, WorldGen.WORLD_MIN + 25.0, WorldGen.PLAY_MAX)
+	p.z = clampf(p.z, WorldGen.WORLD_MIN + 25.0, WorldGen.PLAY_MAX)
 	var gh := GameState.height_at(p.x, p.z)
 	if p.y < gh - 1.5:
 		p.y = gh + 0.6

@@ -232,6 +232,10 @@ static func _get_dialogue_base(npc: Node) -> Dictionary:
 			return _festival_vendor(nm)
 		"domain_ledger":
 			return _domain_ledger(nm)
+		"harbor_aldous":
+			return _harbor(nm)
+		"merchant_maelis":
+			return _quest_dialogue(npc, nm, "Poisson du matin, sel de la côte ! Rien ne vaut ce que la mer apporte.", _shop_choices())
 		"elder_aldric":
 			return _quest_dialogue(npc, nm, _elder_greeting(), [_c("Rien, bonne journée.")])
 		"steward_edmund":
@@ -336,6 +340,19 @@ static func _run_one(action: String, npc: Node) -> void:
 			EventBus.cooking_requested.emit(npc)
 		"gift":
 			NpcMemory.give_gift(npc)
+		"sell_finds":
+			var total := 0
+			for fid in ["pearl", "old_coin", "ancient_idol"]:
+				var cnt := Inventory.count(fid)
+				if cnt > 0:
+					var itd := ItemDB.get_item(fid)
+					total += int(round(float(itd.value) * 1.3)) * cnt
+					Inventory.remove(fid, cnt)
+			if total > 0:
+				Inventory.add_gold(total)
+				EventBus.notify.emit("Aldous vous rachète vos trouvailles de la rivière : +%d or." % total, 4.0)
+			else:
+				EventBus.notify.emit("Vous n'avez ni perle, ni pièce ancienne, ni idole à vendre.", 3.5)
 		"contest":
 			SeasonalEvents.run_contest()
 		"dom_buy":
@@ -512,6 +529,20 @@ static func _companion(npc: Node, nm: String) -> Dictionary:
 	var hint := Companions.locked_hint(id)
 	var greet := "Je vous suis. %s" % ("" if hint == "" else hint)
 	return _n(nm, greet.strip_edges(), choices)
+
+
+static func _harbor(nm: String) -> Dictionary:
+	var wm: WreckManager = GameState.world.wrecks if GameState.world != null and GameState.world.get("wrecks") != null else null
+	var total := wm.site_count() if wm != null else 0
+	var seen_n := wm.seen_count() if wm != null else 0
+	var sea := _n(nm, "La mer est là, devant toi, et elle ne rend rien sans qu'on aille le lui prendre. On parle de %d épaves, de la rivière jusqu'au large. Tu en as vu %d. Plonge, et reste sous l'eau moins longtemps qu'elle ne le voudrait." % [total, seen_n], [_c("Je m'en souviendrai.")])
+	var fishing := _n(nm, "Les pontons sont à tous. Maquereau, bar... et au large, paraît-il, un thon grand comme un chien. Il faut une canne, de la patience, et le matin ne fait pas de mal.", [_c("Merci.")])
+	return _n(nm, "Port-Sel, seule porte du royaume sur la mer. La rivière descend jusqu'ici, et avec elle tout ce que les eaux ont perdu en chemin.", [
+		_c("Que cache la mer ?", "", sea),
+		_c("Parlons pêche.", "", fishing),
+		_c("Vendre des trouvailles sous-marines (+30 %).", "sell_finds"),
+		_c("Bon vent."),
+	])
 
 
 static func _festival_vendor(nm: String) -> Dictionary:

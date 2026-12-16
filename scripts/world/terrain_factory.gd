@@ -2,15 +2,15 @@ class_name TerrainFactory
 extends RefCounted
 ## Construit le terrain Terrain3D ENTIÈREMENT PAR CODE (aucun .tres à créer) :
 ##  1. instancie le nœud Terrain3D (GDExtension) et configure matériau / textures,
-##  2. génère la heightmap 2304x2304 en multi-thread à partir de WorldGen.height_at,
-##  3. l'importe (9x9 régions de 256 m), peint chemins et berges,
+##  2. génère la heightmap 3072x3072 en multi-thread à partir de WorldGen.height_at,
+##  3. l'importe (12x12 régions de 256 m), peint chemins et berges,
 ##  4. met le résultat en cache dans user:// pour accélérer les lancements suivants.
 ##
 ## Le code est tolérant aux différences d'API entre Terrain3D 1.0.x et 1.1.x
 ## (auto_shader / auto_shader_enabled, set_texture / set_texture_asset).
 ## Le terrain est volontairement non typé (GDExtension).
 
-const CACHE_VERSION := 2
+const CACHE_VERSION := 3
 const ROWS_PER_TASK := 24
 
 var _wg: WorldGen
@@ -158,7 +158,7 @@ func _paint(host: Node3D, t, progress: Callable) -> void:
 	var calls := 0
 
 	# Berges / lit de rivière (texture 3) là où le terrain est près du niveau de l'eau
-	for z in range(int(WorldGen.WORLD_MIN), int(WorldGen.WORLD_MAX), 2):
+	for z in range(int(WorldGen.WORLD_MIN), int(WorldGen.LAND_MAX), 2):
 		var cx := WorldGen.river_x(float(z))
 		for off in range(-16, 17, 2):
 			var x := cx + float(off)
@@ -168,6 +168,22 @@ func _paint(host: Node3D, t, progress: Callable) -> void:
 				data.set_control_auto(pos, false)
 		calls += 1
 		if calls % 400 == 0:
+			await host.get_tree().process_frame
+
+	# Plages et petits fonds (texture 3) le long de la côte sud et est (V1.7)
+	for x in range(int(WorldGen.WORLD_MIN), int(WorldGen.WORLD_MAX), 3):
+		var z0 := WorldGen.coast_z(float(x))
+		for dz in range(-12, 112, 3):
+			_paint_sand(data, float(x), z0 + float(dz))
+		calls += 1
+		if calls % 300 == 0:
+			await host.get_tree().process_frame
+	for z in range(int(WorldGen.WORLD_MIN), int(WorldGen.WORLD_MAX), 3):
+		var x0 := WorldGen.coast_x(float(z))
+		for dx in range(-12, 112, 3):
+			_paint_sand(data, x0 + float(dx), float(z))
+		calls += 1
+		if calls % 300 == 0:
 			await host.get_tree().process_frame
 
 	# Routes (texture 2), largeur ~5 m
@@ -181,3 +197,14 @@ func _paint(host: Node3D, t, progress: Callable) -> void:
 		await host.get_tree().process_frame
 
 	data.update_maps(3, true, false)   # 3 = tous les types de cartes
+
+
+func _paint_sand(data, x: float, z: float) -> void:
+	if x < WorldGen.WORLD_MIN or z < WorldGen.WORLD_MIN or x >= WorldGen.WORLD_MAX or z >= WorldGen.WORLD_MAX:
+		return
+	var cd := WorldGen.coast_dist(x, z)
+	if cd > 12.0 or cd < -112.0:
+		return
+	var pos := Vector3(x, 0.0, z)
+	data.set_control_base_id(pos, 3)
+	data.set_control_auto(pos, false)

@@ -78,7 +78,7 @@ func _build_sites() -> void:
 		return
 	var z := WorldGen.WORLD_MIN + 150.0
 	var i := 0
-	while z < WorldGen.WORLD_MAX - 150.0:
+	while z < WorldGen.PLAY_MAX - 90.0:
 		var zz := z + float((i * 53) % 41) - 20.0
 		z += SPACING
 		var idx := i

@@ -121,6 +121,8 @@ func _build_site(site: Dictionary, root: Node3D) -> void:
 	match String(site["type"]):
 		"village", "hamlet":
 			await _build_village(site, root, rng, info)
+			if String(site["id"]) == "port_sel":
+				PortBuilder.build(site, root, rng, info, wg)      # pontons, bateaux, phare (V1.7)
 		"castle":
 			await _build_castle(site, root, rng, info)
 		"ruins":
