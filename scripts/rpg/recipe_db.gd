@@ -27,6 +27,8 @@ const KITCHEN := [
 	{"id": "vegetable_soup", "station": "kitchen", "out": "vegetable_soup", "out_count": 1, "inputs": {"carrot": 2, "cabbage": 1}},
 	{"id": "grilled_trout", "station": "kitchen", "out": "grilled_trout", "out_count": 1, "inputs": {"trout": 1}},
 	{"id": "fish_stew", "station": "kitchen", "out": "fish_stew", "out_count": 1, "inputs": {"pike": 1, "carrot": 1}},
+	{"id": "omelette", "station": "kitchen", "out": "omelette", "out_count": 1, "inputs": {"egg": 3}},
+	{"id": "mushroom_stew", "station": "kitchen", "out": "mushroom_stew", "out_count": 1, "inputs": {"swamp_mushroom": 2, "cabbage": 1}},
 	{"id": "apple_tart", "station": "kitchen", "out": "apple_tart", "out_count": 1, "inputs": {"apple": 2, "flour": 1}},
 	{"id": "pumpkin_pie", "station": "kitchen", "out": "pumpkin_pie", "out_count": 1, "inputs": {"pumpkin": 1, "flour": 1, "apple": 1}},
 ]

@@ -128,6 +128,17 @@ func draw_map(c: Control) -> void:
 	c.draw_rect(Rect2(Vector2.ZERO, csize), Color(0.65, 0.5, 0.2), false, 2.0)
 	var wg: WorldGen = GameState.worldgen
 	var font := ThemeDB.fallback_font
+	# Régions (V1.5) : disque coloré + nom une fois la région découverte
+	for rid in RegionDB.IDS:
+		var rd: Dictionary = RegionDB.REGIONS[rid]
+		var rc := _to_px(rd["pos"]) * k
+		var rr := float(rd["radius"]) / float(WorldGen.WORLD_SIZE) * float(MAP_PX) * k
+		var col_r: Color = rd["color"]
+		c.draw_circle(rc, rr, Color(col_r.r, col_r.g, col_r.b, 0.22))
+		c.draw_arc(rc, rr, 0.0, TAU, 40, Color(col_r.r, col_r.g, col_r.b, 0.8), 2.0)
+		var lbl: String = String(rd["name"]) if RegionManager.discovered(rid) else "Région inconnue"
+		c.draw_string_outline(font, rc + Vector2(-50, 4), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.9))
+		c.draw_string(font, rc + Vector2(-50, 4), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.95))
 	# Sites
 	if wg != null:
 		for s in wg.sites:

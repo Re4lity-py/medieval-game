@@ -89,6 +89,7 @@ func world_mult(id: String) -> float:
 		m *= 1.08
 	if WorldState.raid_state() == "lost" and (cat == "gear" or cat == "metal"):
 		m *= 1.12
+	m *= SeasonalEvents.price_mult(id)       # fêtes de saison (V1.5)
 	return m
 
 

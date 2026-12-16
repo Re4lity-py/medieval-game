@@ -40,8 +40,28 @@
 - Prix = valeur x saison (récoltes bon marché à l'automne, chères l'hiver) x **événement** (bonne / mauvaise récolte, routes peu sûres, mine généreuse, taxe royale, fièvre) x monde (caravane, foire, poste perdu) x **pression du joueur** (vendre beaucoup fait baisser le prix, acheter beaucoup le fait monter, retour à la normale en quelques jours) x petite fluctuation.
 - La boutique affiche ▲ (cher) / ▼ (bon marché). Les marchands **se réapprovisionnent** chaque jour ; les PNJ évoquent les événements en rumeur.
 
+## V1.5 : domaine, mémoire des PNJ, fêtes saisonnières, nouvelles régions
+(Complète la liste : saisons = V1.3, économie et agriculture = V1.4.)
+
+**Construction de domaine** (`scripts/rpg/domain_db.gd`, `scripts/world/domain_manager.gd`, `domain_prop.gd`)
+- Le seigneur Edmund vend une terre (600 or) à 125-215 m d'Aldermere ; l'emplacement est choisi à la génération du monde (`WorldGen._define_domain`), la végétation y est dégagée.
+- Bâtiments commandables au registre du domaine (livrés le lendemain) : maison (lit), jardin (6 parcelles, +1 récolte), poulailler (œufs), verger (pommes selon la saison), cuisine, forge. Œufs et pommes se ramassent (plafonnés).
+
+**PNJ avec mémoire** (`scripts/autoload/npc_memory.gd`)
+- Chaque PNJ retient : conversations (+1 par jour), cadeaux (plats, fruits, poisson), coups (-6) et meurtres (-30), quêtes accomplies (+8). Les témoins se vengent sur le **village** (réputation de site).
+- Effets : phrase d'accroche qui rappelle vos actes, prix de -15 % (ami fidèle) à +25 % (hostile), refus de commercer à -40.
+
+**Événements saisonniers** (`scripts/autoload/seasonal_events.gd`, `festival_manager.gd`)
+- Quatre fêtes de 2 jours : semailles (printemps 7-8), fête d'été (4-5), moissons (automne 9-10), solstice (hiver 3-4). Bannières, lanternes, étals, marchand de fête, villageois rassemblés sur la place, prix modifiés, concours annuel (prix en or + réputation).
+
+**Nouvelles régions** (`scripts/world/region_db.gd`, `scripts/autoload/region_manager.gd`, `region_resource.gd`)
+- Marais de Morne (brume, arbres morts), Hautes Landes (chaudes, rocheuses, clairsemées), Val Gelé (-14 °C, neige permanente, pins ; la pluie y tombe en neige).
+- Annonce à l'entrée, +60 or à la première découverte, ressources à cueillir (repoussent en 3 jours), recette de ragoût de champignons, disques colorés sur la carte.
+- **Limite honnête** : le monde n'est pas physiquement agrandi. Les régions sont des zones d'ambiance et de végétation distinctes à l'intérieur de la carte existante.
+- Non vérifié à l'écran : rendu des teintes, du brouillard et de la neige, placement visuel du domaine, équilibrage.
+
 ## Tests
-`godot --headless --path . res://tools/v13_v14_test.tscn` : saisons, météo, cultures, cuisine, économie, placement des champs, PNJ (code de sortie 0 si tout passe). Lancer d'abord `godot --headless --path . --import` une fois. **Non testé** : le rendu (shaders saisonniers, neige, parcelles), les valeurs d'équilibrage et le jeu en ligne.
+`godot --headless --path . res://tools/v13_v14_test.tscn` : saisons, météo, cultures, cuisine, économie, placement des champs, PNJ, mémoire des PNJ, fêtes, domaine, régions (code de sortie 0 si tout passe). Lancer d'abord `godot --headless --path . --import` une fois. **Non testé** : le rendu (shaders saisonniers, neige, parcelles), les valeurs d'équilibrage et le jeu en ligne.
 
 ## Compatibilité
 - `GAME_VERSION` passe à « 1.4 » (la météo a un nouvel état) : les parties en ligne exigent la même version des deux côtés.

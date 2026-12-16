@@ -14,6 +14,8 @@ var rig: CameraRig
 var horse: Horse
 var fishing: FishingManager
 var farms: FarmManager
+var festivals: FestivalManager
+var domain: DomainManager
 
 
 ## progress : Callable(text, fraction). Retourne true si tout s'est bien passé.
@@ -84,6 +86,12 @@ func build(progress: Callable) -> bool:
 	farms = FarmManager.new()
 	farms.wg = wg
 	add_child(farms)
+	festivals = FestivalManager.new()
+	festivals.wg = wg
+	add_child(festivals)
+	domain = DomainManager.new()
+	domain.wg = wg
+	add_child(domain)
 
 	# Attente : végétation proche, village de départ, collision du terrain
 	var frames := 0

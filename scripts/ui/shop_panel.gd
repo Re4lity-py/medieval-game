@@ -48,6 +48,9 @@ func _ready() -> void:
 
 
 func _on_shop_requested(npc: Node) -> void:
+	if NpcMemory.refuses_trade(String(npc.npc_id), String(npc.site_id)):
+		EventBus.notify.emit("%s refuse de commercer avec vous." % npc.display_name, 4.0)
+		return
 	_npc = npc
 	if is_open:
 		refresh()
@@ -59,6 +62,18 @@ func _on_shop_requested(npc: Node) -> void:
 func _on_open() -> void:
 	_info.text = ""
 	refresh()
+
+
+## Prix d'achat / de vente avec l'amitié du marchand (V1.5 : jusqu'à -15 % / +15 %, ou +25 % s'il est hostile).
+func _buy_price(id: String) -> int:
+	return maxi(1, int(round(ItemDB.buy_price(id, _site()) * NpcMemory.price_mult(String(_npc.npc_id), _site()))))
+
+
+func _sell_price(id: String) -> int:
+	var base := ItemDB.sell_price(id)
+	if base <= 0:
+		return 0
+	return maxi(1, int(round(base * (2.0 - NpcMemory.price_mult(String(_npc.npc_id), _site())))))
 
 
 func _site() -> String:
@@ -77,14 +92,14 @@ func refresh() -> void:
 		if n <= 0:
 			continue
 		var it := ItemDB.get_item(id)
-		_buy_list.add_item("%s (x%d) - %d or%s" % [it.display_name, n, ItemDB.buy_price(id, _site()), Economy.trend_arrow(id)])
+		_buy_list.add_item("%s (x%d) - %d or%s" % [it.display_name, n, _buy_price(id), Economy.trend_arrow(id)])
 		_buy_ids.append(id)
 	_sell_list.clear()
 	_sell_ids.clear()
 	var ids := Inventory.items.keys()
 	ids.sort()
 	for id in ids:
-		var price := ItemDB.sell_price(id)
+		var price := _sell_price(id)
 		if price <= 0:
 			continue
 		var it2 := ItemDB.get_item(id)
@@ -94,7 +109,7 @@ func refresh() -> void:
 
 func _on_buy(index: int) -> void:
 	var id := _buy_ids[index]
-	var price := ItemDB.buy_price(id, _site())
+	var price := _buy_price(id)
 	if not Inventory.spend_gold(price):
 		_info.text = "Pas assez d'or."
 		return
@@ -111,7 +126,7 @@ func _on_sell(index: int) -> void:
 	if Inventory.equipped.values().has(id) and Inventory.count(id) <= 1:
 		_info.text = "Déséquipez d'abord cet objet."
 		return
-	var sold_for := ItemDB.sell_price(id)
+	var sold_for := _sell_price(id)
 	Inventory.remove(id, 1)
 	Inventory.add_gold(sold_for)
 	Economy.record_sale(id)

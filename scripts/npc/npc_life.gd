@@ -174,6 +174,9 @@ func _pick(lines: Array) -> String:
 
 
 func _greet_line() -> String:
+	var mem := NpcMemory.greet_line(npc)
+	if mem != "" and randf() < 0.7:
+		return mem
 	var lines: Array = []
 	if WorldClock.is_night():
 		lines = ["Bonne nuit, voyageur.", "Quelle heure pour se promener...", "Prenez garde dans le noir."]
