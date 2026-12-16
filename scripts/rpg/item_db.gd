@@ -175,3 +175,9 @@ static func _build() -> void:
 	_def("frost_crystal", "Cristal de givre", "Un éclat de glace qui ne fond jamais. Les alchimistes l'achètent cher.", X, 70, {"color": Color(0.7, 0.9, 1.0)})
 	_def("winterberry", "Baies d'hiver", "Acides et vives. Rendent 12 points de vie.", C, 6, {"heal": 12.0, "color": Color(0.75, 0.15, 0.2)})
 	_def("mushroom_stew", "Ragoût de champignons", "Riche et terreux. Rend 40 PV et donne +15 % de dégâts pendant 90 s.", C, 28, {"heal": 40.0, "buff": "strength", "buff_time": 90.0, "color": Color(0.6, 0.45, 0.3)})
+	# --- V1.6 : trouvailles sous-marines ---
+	_def("pearl", "Perle de rivière", "Une perle nacrée, nichée dans une moule du fond.", X, 45, {"color": Color(0.95, 0.95, 1.0)})
+	_def("old_coin", "Pièce ancienne", "Une pièce d'un royaume que plus personne ne nomme.", X, 25, {"color": Color(0.95, 0.8, 0.3)})
+	_def("ancient_idol", "Idole engloutie", "Une figurine de pierre verte, tiède au toucher. Les collectionneurs la paient cher.", X, 140, {"color": Color(0.5, 0.95, 0.85)})
+	_def("captain_ring", "Anneau du capitaine", "Une chevalière d'argent usée, gravée « E. V. ». Quelqu'un a pleuré en la cherchant.", X, 5, {"color": Color(1.0, 0.85, 0.4)})
+

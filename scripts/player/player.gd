@@ -331,7 +331,11 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer = 0.0
 		_coyote = 0.0
 		_play_anim("jump")
-	if not is_on_floor():
+	if Diving.in_deep and not ui_blocked and Input.is_action_pressed("jump"):
+		velocity.y = move_toward(velocity.y, 3.2, 30.0 * delta)              # nage vers la surface (V1.6)
+	elif Diving.in_deep and not is_on_floor():
+		velocity.y = move_toward(velocity.y, -2.2, 12.0 * delta)             # on coule doucement
+	elif not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	elif velocity.y < 0.0:
 		velocity.y = 0.0

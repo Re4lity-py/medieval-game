@@ -29,6 +29,8 @@ func _ready() -> void:
 	_festivals()
 	_domain()
 	_regions()
+	_diving()
+	await _companions()
 	print("== %s ==" % ("TOUT PASSE" if _fails == 0 else "%d ÉCHEC(S)" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -291,6 +293,114 @@ func _regions() -> void:
 	RegionManager.blend["frozen"] = 0.0
 	check(RegionManager.temp_offset() == 0.0, "retour au climat normal")
 	check(RecipeDB.for_station("kitchen").any(func(rc): return rc["id"] == "mushroom_stew"), "recette ragoût de champignons")
+
+
+func _diving() -> void:
+	print("[plongée]")
+	check(Diving.head_under(7.5) and not Diving.head_under(9.0), "tête sous l'eau seulement en eau profonde")
+	check(Diving.chest_under(8.9) and not Diving.chest_under(9.5), "nage quand le buste est immergé")
+	GameState.flags.erase("dive_found")
+	check(is_equal_approx(Diving.max_breath(), Diving.BASE_BREATH), "souffle de base %d s" % int(Diving.BASE_BREATH))
+	GameState.flags["dive_found"] = {"a": 1, "b": 1, "c": 1, "d": 1}
+	check(is_equal_approx(Diving.max_breath(), Diving.BASE_BREATH + 6.0), "chaque trouvaille allonge le souffle")
+	GameState.flags.erase("dive_found")
+	var wg: WorldGen = GameState.worldgen
+	var wm := WreckManager.new()
+	wm.wg = wg
+	add_child(wm)
+	check(wm.site_count() >= 3, "au moins 3 épaves le long de la rivière (%d)" % wm.site_count())
+	var all_deep := true
+	var all_finds := true
+	for s in wm.sites():
+		var c: Vector2 = s["pos"]
+		if wg.height_at(c.x, c.y) > WorldGen.WATER_LEVEL - WreckManager.MIN_DEPTH + 0.01:
+			all_deep = false
+		if (s["finds"] as Array).is_empty():
+			all_finds = false
+		for f in s["finds"]:
+			check(ItemDB.get_item(f["item"]) != null, "objet %s existe" % f["item"])
+	check(all_deep, "toutes les épaves sont assez profondes")
+	check(all_finds, "chaque épave a des trouvailles")
+	if wm.site_count() > 0:
+		check(wm.sites()[0]["finds"][0]["item"] == "captain_ring", "la première épave cache l'anneau du capitaine")
+		var gold := Inventory.gold
+		var id: String = wm.sites()[0]["id"]
+		check(wm.discover(id) and Inventory.gold == gold + 25, "découverte d'épave : +25 or")
+		check(not wm.discover(id), "une épave ne se découvre qu'une fois")
+		SunkenFind.new()
+		GameState.flags["dive_found"] = {"x": 1}
+		check(SunkenFind.taken("x") and not SunkenFind.taken("y"), "trouvailles uniques")
+	wm.queue_free()
+	GameState.flags.erase("wreck_seen")
+	GameState.flags.erase("dive_found")
+
+
+func _companions() -> void:
+	print("[compagnons]")
+	GameState.flags.erase("comp")
+	GameState.flags["npc_mem"] = {}
+	for id in CompanionDB.IDS:
+		check(CompanionDB.chapters(id).size() == 3, "%s : 3 chapitres d'histoire" % id)
+		check(GameState.worldgen.site_by_id.has(CompanionDB.def(id)["site"]), "%s : village d'origine existe" % id)
+		for ch in CompanionDB.chapters(id):
+			var rw: Dictionary = ch["reward"]
+			if rw.has("item"):
+				check(ItemDB.get_item(rw["item"]) != null, "récompense %s existe" % rw["item"])
+	check(Companions.recruit("maelle") and Companions.recruit("oswin"), "recrutement de 2 compagnons")
+	check(not Companions.recruit("isolde"), "groupe limité à 2")
+	check(Companions.party().size() == 2, "groupe de 2")
+	check(Companions.defense_bonus() == 2.0, "Oswin : +2 défense")
+	Companions.dismiss("oswin")
+	check(Companions.defense_bonus() == 0.0 and Companions.recruit("isolde"), "renvoyer libère une place")
+	# histoire : confiance, conditions
+	check(Companions.next_chapter("maelle") == 0, "pas de chapitre sans confiance")
+	NpcMemory.add_rep("comp_maelle", 6)
+	check(Companions.next_chapter("maelle") == 1, "chapitre 1 à 6 de confiance")
+	var gold := Inventory.gold
+	Companions.complete_chapter("maelle")
+	check(Companions.chapters_read("maelle") == 1 and Inventory.gold == gold + 40, "chapitre 1 lu : récompense")
+	NpcMemory.add_rep("comp_maelle", 30)
+	Companions.complete_chapter("maelle")
+	check(Companions.next_chapter("maelle") == 0 and Companions.locked_hint("maelle") != "", "chapitre 3 attend la découverte du marais")
+	GameState.flags["region_seen_marsh"] = true
+	check(Companions.next_chapter("maelle") == 3, "marais découvert : chapitre 3")
+	NpcMemory.add_rep("comp_isolde", 50)
+	Companions.rec("isolde")["ch"] = 2
+	check(Companions.next_chapter("isolde") == 0, "Isolde attend l'anneau")
+	Inventory.add("captain_ring", 1)
+	check(Companions.next_chapter("isolde") == 3, "anneau trouvé : chapitre 3")
+	Companions.complete_chapter("isolde")
+	check(Inventory.count("captain_ring") == 0, "l'anneau est rendu à Isolde")
+	# PNJ : dialogue et combat
+	var wg: WorldGen = GameState.worldgen
+	var c := wg.site_pos("brookham")
+	var pos := Vector3(c.x + 4.0, wg.height_at(c.x + 4.0, c.y), c.y)
+	Companions.dismiss("maelle")
+	var comp := Companion.new()
+	comp.setup_comp("maelle", pos)
+	add_child(comp)
+	await get_tree().process_frame
+	var dlg := DialogueDB.get_dialogue(comp)
+	check(not dlg.is_empty() and (dlg["choices"] as Array).size() >= 3, "dialogue de recrutement")
+	Companions.recruit("maelle")
+	var dlg2 := DialogueDB.get_dialogue(comp)
+	check(String(dlg2["text"]).length() > 0 and (dlg2["choices"] as Array).size() >= 3, "dialogue en groupe")
+	var player_stub := Node3D.new()
+	add_child(player_stub)
+	player_stub.global_position = pos + Vector3(3, 0, 0)
+	var foe := Npc.new()
+	foe.setup({"id": "test_bandit", "name": "Brigand", "role": "bandit", "faction": "bandit"}, "brookham", pos + Vector3(8, 0, 0), pos + Vector3(8, 0, 0), pos + Vector3(8, 0, 0))
+	add_child(foe)
+	await get_tree().process_frame
+	check(comp._find_foe(player_stub) == foe, "le compagnon repère le brigand proche")
+	var hp := foe.health.current
+	comp._attack(foe, CompanionDB.def("maelle"))
+	check(foe.health.current < hp, "le compagnon blesse le brigand")
+	check(comp.health.invulnerable, "compagnon invulnérable")
+	foe.queue_free()
+	comp.queue_free()
+	player_stub.queue_free()
+	GameState.flags.erase("comp")
 
 
 func check_line_nonempty(t: String) -> void:

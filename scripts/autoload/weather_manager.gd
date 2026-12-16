@@ -126,7 +126,7 @@ func _process(delta: float) -> void:
 	snow = lerpf(snow, float(p.get("snow", 0.0)), k)
 	# V1.3 : brume matinale (printemps / automne), rafales de vent
 	_t += delta
-	fog_mult = _fog_smooth * (1.0 + 1.6 * _morning_mist()) * RegionManager.fog_mult()
+	fog_mult = _fog_smooth * (1.0 + 1.6 * _morning_mist()) * RegionManager.fog_mult() * Diving.fog_mult()
 	# V1.5 : dans le Val Gelé, la pluie tombe en neige
 	var fz := RegionManager.frozen_weight()
 	if fz > 0.01:

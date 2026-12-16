@@ -222,6 +222,8 @@ static func _get_dialogue_base(npc: Node) -> Dictionary:
 	var nm: String = npc.display_name
 	if npc_id.begins_with("trav_"):
 		return _traveler(nm, npc)
+	if npc_id.begins_with("comp_"):
+		return _companion(npc, nm)
 	var landmark := LandmarkDialogue.dialogue(npc, nm)
 	if not landmark.is_empty():
 		return landmark
@@ -298,6 +300,16 @@ static func _run_one(action: String, npc: Node) -> void:
 			EventBus.notify.emit(DomainDB.why_not(parts[1]), 4.0)
 		return
 	match parts[0]:
+		"comp_recruit":
+			if Companions.recruit(parts[1]):
+				EventBus.notify.emit("%s vous accompagne désormais." % CompanionDB.def(parts[1])["name"], 5.0)
+			else:
+				EventBus.notify.emit("Votre groupe est complet (2 compagnons au plus). Renvoyez-en un d'abord.", 5.0)
+		"comp_dismiss":
+			Companions.dismiss(parts[1])
+			EventBus.notify.emit("%s retourne au village." % CompanionDB.def(parts[1])["name"], 4.0)
+		"comp_chapter":
+			Companions.complete_chapter(parts[1])
 		"start_quest":
 			QuestManager.start(parts[1])
 		"turn_in":
@@ -474,6 +486,32 @@ static func _domain_ledger(nm: String) -> Dictionary:
 	if not lines.is_empty():
 		txt += "\n" + "  ".join(lines)
 	return _n(nm, txt, choices)
+
+
+static func _companion(npc: Node, nm: String) -> Dictionary:
+	var id: String = String(npc.npc_id).substr(5)
+	var d := CompanionDB.def(id)
+	var perk := _n(nm, String(d["perk"]), [_c("Compris.")])
+	if not Companions.in_party(id):
+		var about := _n(nm, String(d["intro"]), [_c("Voulez-vous voyager avec moi ?", "comp_recruit:" + id), _c("Bonne route.")])
+		return _n(nm, "%s. %s" % [d["color"], "Vous cherchez quelqu'un ?" if Companions.trust(id) < 6 else "Content de vous revoir."], [
+			_c("Parlez-moi de vous.", "", about),
+			_c("Voulez-vous voyager avec moi ?", "comp_recruit:" + id),
+			_c("Que savez-vous faire ?", "", perk),
+			_c("Au revoir."),
+		])
+	var choices: Array = []
+	var n := Companions.next_chapter(id)
+	if n > 0:
+		var ch: Dictionary = CompanionDB.chapters(id)[n - 1]
+		var story := _n(nm, String(ch["text"]), [_c("Merci de me l'avoir confié.", "comp_chapter:" + id)])
+		choices.append(_c("Racontez-moi votre histoire (%d/3) : %s." % [n, ch["title"]], "", story))
+	choices.append(_c("Que savez-vous faire ?", "", perk))
+	choices.append(_c("Retournez au village.", "comp_dismiss:" + id))
+	choices.append(_c("En route."))
+	var hint := Companions.locked_hint(id)
+	var greet := "Je vous suis. %s" % ("" if hint == "" else hint)
+	return _n(nm, greet.strip_edges(), choices)
 
 
 static func _festival_vendor(nm: String) -> Dictionary:
