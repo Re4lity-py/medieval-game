@@ -88,6 +88,12 @@
 - La plongée fonctionne en mer : de nouvelles épaves reposent au large.
 - **Limites** : on peut marcher sur le fond marin (pas de bateau jouable) ; rendu, éclairage du phare et équilibrage non vérifiés à l'écran.
 
+## Migration vers Godot 4.8
+- `project.godot` passe à la fonctionnalité « 4.8 ». Les fichiers `.import` sont régénérés par Godot 4.8 (nouvelles clés ajoutées, sans changement de comportement).
+- Vérifié sous **Godot 4.8-stable** en mode sans écran : import sans erreur de script, test `tools/v13_v14_test.tscn` (192 vérifications) et `tools/net_test.tscn` passent, génération du terrain (144 régions, hauteurs identiques à WorldGen) puis rechargement depuis le cache OK.
+- **Terrain3D 1.0.2 est conservé** : sous 4.8 il affiche 5 messages d'erreur à l'import (`already has member 'set_name'`, `'get_name'`, `'duplicate'`), dus à une règle plus stricte des GDExtensions ; ils sont sans effet ici (le projet n'utilise pas ces membres). Terrain3D 1.1.0 (compatible 4.5 à 4.8) supprime ces messages, mais lors du test le rechargement du terrain depuis le cache a planté en mode sans écran : mise à jour non retenue tant que ce n'est pas vérifié avec un affichage.
+- Non vérifié : rendu à l'écran sous 4.8, performances.
+
 ## Tests
 `godot --headless --path . res://tools/v13_v14_test.tscn` : saisons, météo, cultures, cuisine, économie, placement des champs, PNJ, mémoire des PNJ, fêtes, domaine, régions, plongée, compagnons, côte, mer et port (code de sortie 0 si tout passe). Lancer d'abord `godot --headless --path . --import` une fois. **Non testé** : le rendu (shaders saisonniers, neige, parcelles), les valeurs d'équilibrage et le jeu en ligne.
 
