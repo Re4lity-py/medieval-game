@@ -1,15 +1,26 @@
 # Open World Médiéval — Godot 4.7.x
 
-Monde ouvert médiéval 3D (~5 km², 2,25 × 2,25 km) : villages, château, ruines, forêts, rivière avec gués, routes,
-joueur à pied et à cheval, météo, jour/nuit, PNJ à emploi du temps, combat (épée, arc), inventaire, quêtes,
-dialogues, marchands, sauvegarde/chargement.
+Monde ouvert médiéval 3D (3,07 × 3,07 km dont une grande part de mer) : villages, village portuaire, château, ruines, forêts,
+rivière avec gués qui se jette dans la mer, routes, joueur à pied et à cheval, saisons et météo, jour/nuit, PNJ à emploi du temps
+et à mémoire, compagnons, combat (épée, arc), inventaire, quêtes, dialogues, marchands, agriculture, cuisine, pêche, plongée,
+sauvegarde/chargement.
+
+### Versions
+| Version | Contenu | Détails |
+|---|---|---|
+| V1.3 | Saisons, météo améliorée (neige, brume), PNJ plus vivants | `docs/VERSIONS.md` |
+| V1.4 | Agriculture, cuisine, économie dynamique | `docs/VERSIONS.md` |
+| V1.5 | Domaine, mémoire des PNJ, fêtes saisonnières, nouvelles régions | `docs/VERSIONS.md` |
+| V1.6 | Exploration sous-marine, compagnons PNJ | `docs/VERSIONS.md` |
+| V1.7 | Monde agrandi, mer, village portuaire Port-Sel | `docs/VERSIONS.md` |
 
 ## ⚠ État honnête du projet
-- **Non testé dans Godot** : il a été écrit sans pouvoir lancer le moteur. Tous les scripts passent l'analyse syntaxique
-  (gdtoolkit), mais des erreurs d'exécution/d'API sont probables au premier lancement. Lis la console de Godot et corrige/signale.
+- **Testé sans écran seulement** : tous les scripts passent l'analyse syntaxique (gdtoolkit) et un test Godot sans affichage
+  (`godot --headless --path . res://tools/v13_v14_test.tscn`, après un `--import`) vérifie la logique des V1.3 à V1.7. Le **rendu**
+  (ombres, eau, neige, brouillard, phare, animations), l'équilibrage et le jeu en ligne n'ont pas été vérifiés à l'écran : lis la console de Godot et signale ce qui cloche.
 - **Addon Terrain3D non inclus** (binaires) : à télécharger (voir ci-dessous). Sans lui, le jeu affiche « addon introuvable ».
 - Modèles, personnages, bâtiments et textures sont des **placeholders procéduraux** (remplaçables, voir plus bas).
-- Pas de navmesh : les PNJ marchent en ligne droite (altitude analytique), ils ne contournent pas les obstacles.
+- Les PNJ contournent les bâtiments grâce à un navmesh par lieu (voir « Navigation des PNJ »).
 - Le 60 FPS sur RTX 3060 est visé, pas mesuré. Réglages graphiques dans le menu pause (Échap).
 
 ## Installation
@@ -24,6 +35,7 @@ dialogues, marchands, sauvegarde/chargement.
 Déplacement ZQSD · Souris : caméra · Shift : sprint · Espace : saut · E : interagir/monter/descendre · clic gauche : épée / tirer
 · clic droit : viser à l'arc · H : siffler le cheval · menu à onglets : I/Tab inventaire · J quêtes · M/Verr. Maj. carte (touches modifiables : Pause > Contrôles ; manette supportée) · F1 : aide · F3 : debug
 · PageUp/PageDown : vitesse du temps · Échap : pause/options.
+Sous l'eau : maintenir Espace pour nager vers la surface (le souffle est limité, voir V1.6).
 Cheval : W/S accélèrent/ralentissent (pas, trot, petit galop, galop), Espace saute.
 
 ## Structure
@@ -115,7 +127,7 @@ Ces chiffres ne remplacent pas un test sur une vraie petite machine : utilise F3
 | Repaire de bandits | 2 | tentes, 3 bandits, coffre de valeur |
 - La carte (M) n'affiche un lieu qu'une fois découvert (icône + nom) ou repéré (« ? ») ; compteur « Lieux d'intérêt : n / 19 ».
 - Récompenses d'exploration à 3, 6, 10, 15 et 19 lieux découverts (or).
-- Code : `poi_builder.gd` (construction), `poi_object.gd` (interactions), dialogues du voyageur dans `dialogue_db.gd`, rosters dans `npc_db.gd`. Le cache du terrain est invalidé (`CACHE_VERSION` = 2).
+- Code : `poi_builder.gd` (construction), `poi_object.gd` (interactions), dialogues du voyageur dans `dialogue_db.gd`, rosters dans `npc_db.gd`. Le cache du terrain est invalidé à chaque changement de relief (`CACHE_VERSION` = 3 depuis la V1.7).
 
 ## Jeu en ligne (connexion directe)
 Le créateur de la partie l'**héberge sur son PC** (il joue aussi), en **TCP** (WebSocket). **Ni Steam, ni annuaire, ni LAN, ni UDP**, aucun add-on. Deux façons d'être joignable : **connexion directe** (`adresse:port`, avec redirection d'un port TCP ou VPN) ou **mode relais** : un petit serveur Node.js (`server/`, à héberger sur une machine publique) relaie les octets, tout le monde se connecte en sortie et **rien n'est à rediriger sur la box**. Détails : **`docs/ONLINE.md`** et **`server/README.md`**.
@@ -215,5 +227,5 @@ Acheter une terre à Edmund (600 or) et y construire maison, jardin, poulailler,
 Plonger dans la rivière (souffle, nage, épaves avec coffres et trouvailles uniques) et recruter jusqu'à deux compagnons (Maëlle, Oswin, Isolde) qui suivent, combattent et racontent leur histoire en trois chapitres. Détails et limites dans **`docs/VERSIONS.md`**. Rendu non vérifié à l'écran.
 
 ## V1.7 : monde agrandi, mer et village portuaire
-Monde de 3072 m avec la mer au sud et à l'est, rivière qui se jette dans la mer, village portuaire **Port-Sel** (pontons, bateaux, phare, pêche en mer, marchands) et épaves au large. Détails, compatibilité (nouvelle partie recommandée) et limites dans **`docs/VERSIONS.md`**. Rendu non vérifié à l'écran.
+Monde de 3072 m avec la mer au sud et à l'est, rivière qui se jette dans la mer, village portuaire **Port-Sel** (pontons, bateaux, phare, pêche en mer, marchands) et épaves au large. Le premier lancement est plus long (terrain 1,8 fois plus grand, cache `user://` régénéré). Détails, compatibilité (nouvelle partie recommandée) et limites dans **`docs/VERSIONS.md`**. Rendu non vérifié à l'écran.
 
