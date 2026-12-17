@@ -48,6 +48,7 @@ static func buy_price(id: String, site_id: String = "aldermere") -> int:
 	var mod: float = SITE_PRICE_MOD.get(site_id, 1.0)
 	if site_id == "castle" and bool(GameState.flags.get("gareth_discount", false)):
 		mod *= 0.8          # récompense de la quête « Minerai pour la forge »
+	mod *= Rpg.price_mult(site_id)
 	return maxi(1, int(round(it.value * 1.3 * mod * Economy.price_mult(id))))
 
 
@@ -89,6 +90,10 @@ static func _def(id: String, display_name: String, desc: String, type: int, valu
 	it.defense = extra.get("defense", 0.0)
 	it.buff = extra.get("buff", "")
 	it.buff_time = extra.get("buff_time", 0.0)
+	it.cooldown = extra.get("cooldown", 0.55)
+	it.reach = extra.get("reach", 1.5)
+	it.knockback = extra.get("knockback", 9.0)
+	it.model = extra.get("model", "")
 	it.icon_color = extra.get("color", Color(0.7, 0.7, 0.7))
 	_items[id] = it
 
@@ -131,6 +136,17 @@ static func _build() -> void:
 	_def("iron_ingot", "Lingot de fer", "Du fer pur, prêt à être forgé.", ItemData.Type.MATERIAL, 35, {"color": Color(0.6, 0.62, 0.66)})
 	_def("sword_steel", "Épée d'acier", "Lame trempée par un forgeron qui connaît son métier.", W, 200, {"damage": 26.0, "color": Color(0.82, 0.86, 0.92)})
 	_def("sword_gareth", "Lame de Gareth", "Le chef-d'œuvre du forgeron : un acier si pur qu'il chante au vent.", W, 550, {"damage": 36.0, "color": Color(0.95, 0.97, 1.0)})
+	# --- V2.1 : armes de l'arbre de technologie ---
+	_def("dagger", "Dague de ceinture", "Courte et vive : de petits coups, très rapprochés.", W, 120, {"damage": 17.0, "cooldown": 0.32, "reach": 1.2, "knockback": 5.0, "model": "dagger", "color": Color(0.8, 0.82, 0.86)})
+	_def("sabre", "Sabre courbe", "Une lame légère qui coupe en passant.", W, 260, {"damage": 28.0, "cooldown": 0.45, "reach": 1.6, "knockback": 8.0, "model": "sabre", "color": Color(0.85, 0.87, 0.9)})
+	_def("sword_bastard", "Épée bâtarde", "Longue lame d'acier plié, entre l'épée et l'espadon.", W, 520, {"damage": 39.0, "cooldown": 0.65, "reach": 1.85, "knockback": 11.0, "model": "bastard", "color": Color(0.88, 0.9, 0.96)})
+	_def("sword_damascus", "Lame de Damas", "L'acier ondule comme de l'eau. Rapide, longue, terrible.", W, 1100, {"damage": 50.0, "cooldown": 0.5, "reach": 1.75, "knockback": 10.0, "model": "damascus", "color": Color(0.55, 0.62, 0.72)})
+	_def("axe_war", "Hache de guerre", "Un fer en croissant qui fend boucliers et casques.", W, 300, {"damage": 35.0, "cooldown": 0.75, "reach": 1.6, "knockback": 12.0, "model": "axe", "color": Color(0.65, 0.66, 0.7)})
+	_def("mace", "Masse d'armes", "Une tête de fer à ailettes. Repousse loin.", W, 280, {"damage": 30.0, "cooldown": 0.7, "reach": 1.5, "knockback": 16.0, "model": "mace", "color": Color(0.5, 0.5, 0.54)})
+	_def("warhammer", "Marteau de guerre", "Lent, lourd. Ce qu'il touche s'envole.", W, 650, {"damage": 54.0, "cooldown": 1.05, "reach": 1.75, "knockback": 21.0, "model": "hammer", "color": Color(0.42, 0.43, 0.47)})
+	_def("halberd", "Hallebarde", "Hache, pointe et crochet au bout d'une longue hampe : on frappe avant d'être touché.", W, 900, {"damage": 47.0, "cooldown": 0.9, "reach": 2.5, "knockback": 14.0, "model": "halberd", "color": Color(0.7, 0.72, 0.76)})
+	_def("bow_composite", "Arc composite", "Bois, corne et ferrures : plus nerveux qu'un arc long.", B, 450, {"damage": 48.0, "color": Color(0.65, 0.5, 0.3)})
+	_def("bow_war", "Arc de guerre", "Il faut des épaules pour le bander, et une armure ne l'arrête guère.", B, 950, {"damage": 62.0, "color": Color(0.35, 0.22, 0.12)})
 	_def("soldier_badge", "Insigne de soldat", "Un insigne rouillé, retrouvé sur le champ de bataille. Un nom y est gravé.", Q, 0, {"color": Color(0.55, 0.45, 0.2)})
 	# --- Reliques (butin des ruines et des donjons ; sert à améliorer le cheval) ---
 	_def("relic_shard", "Éclat de relique", "Un fragment de pierre gravé d'un symbole ancien, tiède au toucher. Les palefreniers l'achètent à prix d'or.", X, 40, {"color": Color(0.35, 0.85, 1.0)})

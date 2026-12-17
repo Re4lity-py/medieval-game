@@ -36,6 +36,8 @@ var _death_tween: Tween
 var _step_timer := 0.0
 var _body_mesh: MeshInstance3D
 var _sword: Node3D
+var _weapon_model: Node3D = null    # arme de forge tenue en main (V2.1)
+var _weapon_model_id := ""
 var _bow: Node3D
 var _anim: AnimationPlayer = null
 var _char: Node3D = null            # modèle KayKit (CharacterLib) ; null = placeholder procédural
@@ -90,6 +92,7 @@ func _ready() -> void:
 
 	_build_visual()
 	EventBus.ui_state_changed.connect(_on_ui_state)
+	EventBus.inventory_changed.connect(_update_weapon_visuals)
 	GameState.player = self
 
 
@@ -175,7 +178,24 @@ func _build_visual() -> void:
 
 func _update_weapon_visuals() -> void:
 	if _char != null:
-		CharacterLib.set_loadout(_char, CharacterLib.player_loadout(_kind, weapon))
+		var loadout := CharacterLib.player_loadout(_kind, weapon)
+		var it := ItemDB.get_item(String(Inventory.equipped["melee"]))
+		var model_id := it.model if it != null else ""
+		if model_id != _weapon_model_id:
+			_weapon_model_id = model_id
+			if _weapon_model != null:
+				_weapon_model.free()
+				_weapon_model = null
+			if model_id != "":
+				_weapon_model = WeaponLib.make(model_id)
+				for att in (_char.get_meta("skeleton") as Skeleton3D).get_children():
+					if att is BoneAttachment3D and att.name == "handslot_r":
+						att.add_child(_weapon_model)
+		if _weapon_model != null:
+			loadout["right"] = ""
+		CharacterLib.set_loadout(_char, loadout)
+		if _weapon_model != null:
+			_weapon_model.visible = weapon == Weapon.MELEE
 		_bow.visible = weapon == Weapon.RANGED
 		return
 	_sword.visible = weapon == Weapon.MELEE
@@ -235,7 +255,10 @@ func _update_char_anim(moving: bool, speed: float, delta: float) -> void:
 func apply_hp_bonus(heal_bonus: bool) -> void:
 	var bonus := int(GameState.flags.get("bonus_hp", 0))
 	var old := health.max_health
-	health.max_health = 100.0 + float(bonus)
+	health.max_health = 100.0 + float(bonus) + 20.0 * Rpg.rank("vigor")
+	health.current = minf(health.current, health.max_health)
+	max_stamina = 100.0 + 20.0 * Rpg.rank("endurance")
+	stamina = minf(stamina, max_stamina)
 	if heal_bonus and health.max_health > old:
 		health.current = minf(health.max_health, health.current + (health.max_health - old))
 
@@ -558,7 +581,7 @@ func _update_combat(delta: float) -> void:
 				_draw_time = 0.0
 			if _drawing:
 				_draw_time += delta
-				draw_progress = clampf(_draw_time / MAX_DRAW_TIME, 0.0, 1.0)
+				draw_progress = clampf(_draw_time / (MAX_DRAW_TIME * Rpg.draw_time_mult()), 0.0, 1.0)
 				if Input.is_action_just_released("attack"):
 					_fire_arrow()
 					_drawing = false
@@ -568,7 +591,8 @@ func _update_combat(delta: float) -> void:
 
 
 func _melee_attack() -> void:
-	_melee_timer = MELEE_COOLDOWN
+	var held := ItemDB.get_item(String(Inventory.equipped["melee"]))
+	_melee_timer = held.cooldown if held != null else MELEE_COOLDOWN
 	_swinging = true
 	_attack_flip = not _attack_flip
 	_play_anim("attack2" if _attack_flip else "attack")
@@ -589,7 +613,8 @@ func _melee_hit() -> void:
 	if health.is_dead:
 		return
 	var facing := -_visual.global_transform.basis.z if mounted_horse == null else -mounted_horse.global_transform.basis.z
-	var reach := 1.5 if mounted_horse == null else 2.2
+	var held := ItemDB.get_item(String(Inventory.equipped["melee"]))
+	var reach: float = (held.reach if held != null else 1.5) + (0.0 if mounted_horse == null else 0.7)
 	var center := global_position + facing * reach + Vector3(0, 1.0, 0)
 	var shape := SphereShape3D.new()
 	shape.radius = 1.3
@@ -604,17 +629,19 @@ func _melee_hit() -> void:
 			continue
 		hit_ids[c.get_instance_id()] = true
 		if "health" in c and c.health != null:
-			var dmg := Inventory.melee_damage() * randf_range(0.9, 1.15)
+			var dmg := Inventory.melee_damage() * randf_range(0.9, 1.15) * Rpg.execution_mult(c.health)
 			c.health.take_damage(dmg, self)
 			if c.has_method("apply_knockback"):
 				var away: Vector3 = c.global_position - global_position
-				c.apply_knockback(away, 9.0)   # ≈ 1,3 m de recul
+				c.apply_knockback(away, held.knockback if held != null else 9.0)
 			AudioManager.play("hit")
 
 
 func _fire_arrow() -> void:
-	if not Inventory.remove("arrow", 1):
+	if not Inventory.has("arrow"):
 		return
+	if not Rpg.arrow_saved():
+		Inventory.remove("arrow", 1)
 	var factor := clampf(draw_progress, 0.25, 1.0)
 	var arrow := Arrow.new()
 	arrow.shooter = self

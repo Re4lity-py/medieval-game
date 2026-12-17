@@ -14,6 +14,17 @@ const RECIPES := [
 		"needs_flag": "forge_apprentice", "locked_hint": "Gareth t'apprendra à tremper l'acier (quête « Les premiers lingots »)."},
 	{"id": "plate", "out": "plate", "out_count": 1, "inputs": {"iron_ingot": 10, "coal": 6},
 		"needs_flag": "gareth_master", "locked_hint": "Gareth ne forge ceci que pour son meilleur client (quête « Le chef-d'œuvre de Gareth »)."},
+	# --- V2.1 : armes débloquées par l'arbre de technologie (TechDB)
+	{"id": "dagger", "out": "dagger", "out_count": 1, "inputs": {"iron_ingot": 2}, "tech": "tempering"},
+	{"id": "sabre", "out": "sabre", "out_count": 1, "inputs": {"iron_ingot": 4, "coal": 2}, "tech": "tempering"},
+	{"id": "sword_bastard", "out": "sword_bastard", "out_count": 1, "inputs": {"iron_ingot": 7, "coal": 5}, "tech": "folded_steel"},
+	{"id": "sword_damascus", "out": "sword_damascus", "out_count": 1, "inputs": {"iron_ingot": 12, "coal": 10, "relic_shard": 2}, "tech": "damascus"},
+	{"id": "axe_war", "out": "axe_war", "out_count": 1, "inputs": {"iron_ingot": 5, "coal": 3}, "tech": "heavy_forge"},
+	{"id": "mace", "out": "mace", "out_count": 1, "inputs": {"iron_ingot": 5, "coal": 2}, "tech": "heavy_forge"},
+	{"id": "warhammer", "out": "warhammer", "out_count": 1, "inputs": {"iron_ingot": 9, "coal": 7}, "tech": "great_hammer"},
+	{"id": "halberd", "out": "halberd", "out_count": 1, "inputs": {"iron_ingot": 11, "coal": 9, "relic_shard": 1}, "tech": "polearms"},
+	{"id": "bow_composite", "out": "bow_composite", "out_count": 1, "inputs": {"iron_ingot": 4, "coal": 4}, "tech": "bowyer"},
+	{"id": "bow_war", "out": "bow_war", "out_count": 1, "inputs": {"iron_ingot": 8, "coal": 7, "relic_shard": 1}, "tech": "war_bows"},
 	{"id": "dawn_seal", "out": "dawn_seal", "out_count": 1,
 		"inputs": {"shard_oath": 1, "shard_vigil": 1, "shard_ormeval": 1, "iron_ingot": 2, "coal": 2},
 		"needs_flag": "seal_lore", "locked_hint": "Réunis les trois éclats du Sceau (histoire principale : « Le Sceau de l'Aube »)."},
@@ -44,6 +55,9 @@ static func for_station(station: String) -> Array:
 
 
 static func is_unlocked(r: Dictionary) -> bool:
+	var tech := String(r.get("tech", ""))
+	if tech != "" and not TechDB.owned(tech):
+		return false
 	var f := String(r.get("needs_flag", ""))
 	return f == "" or bool(GameState.flags.get(f, false))
 

@@ -835,7 +835,7 @@ func _rpc_kill_credit(npc_id: String, faction: String, gold: int, insignia: bool
 	var inv := get_node_or_null("/root/Inventory")
 	var bus := get_node_or_null("/root/EventBus")
 	if inv != null and gold > 0:
-		inv.add_gold(gold)
+		inv.add_gold(get_node("/root/Rpg").loot_gold(gold))
 	if inv != null and insignia:
 		inv.add("bandit_insignia", 1)
 	if inv != null and extra_item != "":

@@ -60,12 +60,17 @@ func _show(node: Dictionary) -> void:
 		var b := Button.new()
 		b.text = "%d. %s" % [i, choice["text"]]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if choice.has("locked"):
+			b.text += "   (requis : %s)" % choice["locked"]
+			b.disabled = true
 		b.pressed.connect(_choose.bind(choice))
 		_choices.add_child(b)
 		i += 1
 
 
 func _choose(choice: Dictionary) -> void:
+	if choice.has("locked"):
+		return
 	AudioManager.play("ui_click")
 	if choice.has("action"):
 		DialogueDB.run_action(choice["action"], _npc)
@@ -85,6 +90,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_2: idx = 1
 		KEY_3: idx = 2
 		KEY_4: idx = 3
+		KEY_5: idx = 4
+		KEY_6: idx = 5
 		KEY_SPACE, KEY_ENTER:
 			if _text.visible_ratio < 1.0:
 				_tween.kill()

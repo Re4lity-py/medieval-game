@@ -3,6 +3,8 @@ extends UIPanel
 ## Forge de Gareth : fondre le minerai en lingots et forger armes et armures (RecipeDB).
 ## Ouverte par l'action de dialogue « forge » (EventBus.forge_requested).
 
+signal tech_requested
+
 var _list: ItemList
 var _detail: RichTextLabel
 var _craft_btn: Button
@@ -38,6 +40,10 @@ func _ready() -> void:
 	_craft_btn = UIStyle.button("Forger" if station == "forge" else "Cuisiner", 140)
 	_craft_btn.pressed.connect(_on_craft)
 	right.add_child(_craft_btn)
+	if station == "forge":
+		var tech_btn := UIStyle.button("Arbre de technologie", 200)
+		tech_btn.pressed.connect(func(): tech_requested.emit())
+		right.add_child(tech_btn)
 	_info = UIStyle.label("", 14, Color(0.85, 0.85, 0.7))
 	root.add_child(_info)
 	var close_btn := UIStyle.button("Fermer", 120)
@@ -110,7 +116,7 @@ func _on_selected(index: int) -> void:
 		var col := "#9fd18b" if have >= need else "#e07a6a"
 		t += "[color=%s]  %s : %d / %d[/color]\n" % [col, ItemDB.get_item(String(id)).display_name, have, need]
 	if not RecipeDB.is_unlocked(r):
-		t += "\n[color=#e0b94c]%s[/color]" % String(r.get("locked_hint", "Recette verrouillée."))
+		t += "\n[color=#e0b94c]%s[/color]" % (String(r.get("locked_hint", "Recette verrouillée.")) if not r.has("tech") else "Technologie requise : %s (bouton « Arbre de technologie »)." % TechDB.TECHS[r["tech"]]["name"])
 	_detail.text = t
 	_craft_btn.disabled = not RecipeDB.can_craft(r)
 

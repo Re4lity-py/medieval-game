@@ -214,6 +214,9 @@ static func get_dialogue(npc: Node) -> Dictionary:
 	var choices: Array = d["choices"]
 	if choices.size() <= 4 and not String(npc.npc_id).begins_with("trav_") and npc.npc_id != "domain_ledger":
 		choices.insert(maxi(0, choices.size() - 1), _c("Offrir un présent.", "gift"))
+	var affair := ChoiceDB.entry_for(String(npc.npc_id), String(npc.display_name))
+	if not affair.is_empty():
+		choices.insert(maxi(0, choices.size() - 1), affair)
 	return d
 
 
@@ -304,6 +307,8 @@ static func _run_one(action: String, npc: Node) -> void:
 			EventBus.notify.emit(DomainDB.why_not(parts[1]), 4.0)
 		return
 	match parts[0]:
+		"decide":
+			ChoiceDB.resolve(parts[1], int(parts[2]))
 		"comp_recruit":
 			if Companions.recruit(parts[1]):
 				EventBus.notify.emit("%s vous accompagne désormais." % CompanionDB.def(parts[1])["name"], 5.0)

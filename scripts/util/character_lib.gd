@@ -91,7 +91,7 @@ static func set_loadout(wrapper: Node3D, look: Dictionary) -> void:
 			continue
 		var an := String(att.name)
 		for it in att.get_children():
-			if String(it.name) == "Bow":
+			if String(it.name) == "Bow" or String(it.name) == "ForgedWeapon":
 				continue     # arc procédural : géré par le joueur
 			var vis := false
 			match an:
