@@ -1,4 +1,4 @@
-# Open World Médiéval — Godot 4.7.x
+# Open World Médiéval — Godot 4.8.x
 
 Monde ouvert médiéval 3D (3,07 × 3,07 km dont une grande part de mer) : villages, village portuaire, château, ruines, forêts,
 rivière avec gués qui se jette dans la mer, routes, joueur à pied et à cheval, saisons et météo, jour/nuit, PNJ à emploi du temps
@@ -24,8 +24,8 @@ sauvegarde/chargement.
 - Le 60 FPS sur RTX 3060 est visé, pas mesuré. Réglages graphiques dans le menu pause (Échap).
 
 ## Installation
-1. Installe **Godot 4.7.x** (https://godotengine.org/download).
-2. Télécharge **Terrain3D** (≥ 1.0.2, MIT) : https://github.com/TokisanGames/Terrain3D/releases
+1. Installe **Godot 4.8.x** (https://godotengine.org/download) ; le projet est migré depuis la 4.7 (voir `docs/VERSIONS.md`).
+2. **Terrain3D** (≥ 1.0.2, MIT) est déjà dans `addons/` ; sinon télécharge-le : https://github.com/TokisanGames/Terrain3D/releases
    puis copie le dossier `addons/terrain_3d` dans ce projet (`res://addons/terrain_3d`).
 3. Ouvre `project.godot`, laisse Godot importer, puis F5.
 4. Au premier lancement, la génération du terrain peut prendre un moment ; elle est mise en cache dans `user://`.
