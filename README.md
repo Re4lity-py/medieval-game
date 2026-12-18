@@ -229,3 +229,12 @@ Plonger dans la rivière (souffle, nage, épaves avec coffres et trouvailles uni
 ## V1.7 : monde agrandi, mer et village portuaire
 Monde de 3072 m avec la mer au sud et à l'est, rivière qui se jette dans la mer, village portuaire **Port-Sel** (pontons, bateaux, phare, pêche en mer, marchands) et épaves au large. Le premier lancement est plus long (terrain 1,8 fois plus grand, cache `user://` régénéré). Détails, compatibilité (nouvelle partie recommandée) et limites dans **`docs/VERSIONS.md`**. Rendu non vérifié à l'écran.
 
+
+## V2.1 — Profondeur RPG
+
+- **Arbre de compétences** (touche `C`) : XP via quêtes, combats, forge et décisions ; 12 compétences en 3 branches (Guerrier, Chasseur, Meneur).
+- **Réputation par faction** (menu, onglet Factions) : Villages, Couronne, Port-Sel, Guilde des forgerons. Elle change les prix et ouvre des choix de dialogue.
+- **Journal des décisions** (menu, onglet Journal).
+- **Dialogues conditionnels** : Aldric, Edmund, Gareth, Aldous et Maëlis ont chacun une affaire à trancher, avec des réponses verrouillées par la réputation, les compétences, l'or ou les objets.
+- **Arbre de technologie du forgeron** (Gareth > Utiliser la forge > Arbre de technologie) : 8 technologies, 10 nouvelles armes.
+- Test : `godot --headless --path . res://tools/v21_test.tscn`

@@ -105,17 +105,17 @@ func use_best_potion() -> void:
 func melee_damage() -> float:
 	var it := ItemDB.get_item(equipped["melee"])
 	# Épée : +10 % de dégâts ; à mains nues : 5
-	return (it.damage * SWORD_DAMAGE_BONUS if it != null else 5.0) * Buffs.damage_mult()
+	return (it.damage * SWORD_DAMAGE_BONUS if it != null else 5.0) * Buffs.damage_mult() * Rpg.melee_mult()
 
 
 func ranged_damage() -> float:
 	var it := ItemDB.get_item(equipped["ranged"])
-	return (it.damage if it != null else 0.0) * Buffs.damage_mult()
+	return (it.damage if it != null else 0.0) * Buffs.damage_mult() * Rpg.ranged_mult()
 
 
 func defense() -> float:
 	var it := ItemDB.get_item(equipped["armor"])
-	return (it.defense if it != null else 0.0) + Companions.defense_bonus()
+	return (it.defense if it != null else 0.0) + Companions.defense_bonus() + Rpg.defense_bonus()
 
 
 func to_dict() -> Dictionary:

@@ -15,6 +15,10 @@ enum Type { WEAPON, BOW, ARMOR, CONSUMABLE, AMMO, QUEST, MISC, MATERIAL, TOOL }
 @export var defense: float = 0.0    # armures
 @export var buff: String = ""         # effet temporaire (voir Buffs) : regen / stamina / strength
 @export var buff_time: float = 0.0  # durée de l'effet en secondes
+@export var cooldown: float = 0.55  # mêlée : secondes entre deux coups
+@export var reach: float = 1.5      # mêlée : distance du centre de frappe (m, à pied)
+@export var knockback: float = 9.0  # mêlée : force du recul infligé
+@export var model: String = ""      # mêlée : modèle procédural tenu en main ("" = épée du personnage)
 @export var icon_color: Color = Color(0.7, 0.7, 0.7)
 
 

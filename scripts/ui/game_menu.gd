@@ -3,9 +3,9 @@ extends UIPanel
 ## Menu à onglets : Carte (M / Verr. Maj.), Quêtes (J), Inventaire (I / Tab).
 ## Chaque touche ouvre son onglet ; la même touche (ou Échap) referme le menu ; une autre touche change d'onglet.
 
-enum Tab { MAP, QUESTS, INVENTORY }
+enum Tab { MAP, QUESTS, INVENTORY, SKILLS, FACTIONS, JOURNAL }
 
-const TAB_NAMES := ["Carte  [M]", "Quêtes  [J]", "Inventaire  [I]"]
+const TAB_NAMES := ["Carte [M]", "Quêtes [J]", "Inventaire [I]", "Compétences [C]", "Factions", "Journal"]
 
 var current: int = Tab.INVENTORY
 var _pages: Array[MenuPage] = []
@@ -14,11 +14,11 @@ var _content: Control
 
 
 func setup(map_page: MenuPage, quest_page: MenuPage, inventory_page: MenuPage) -> void:
-	_pages = [map_page, quest_page, inventory_page]
+	_pages = [map_page, quest_page, inventory_page, SkillsPanel.new(), FactionsPanel.new(), JournalPanel.new()]
 
 
 func _ready() -> void:
-	center_with_size(Vector2(640, 640))
+	center_with_size(Vector2(880, 640))
 	var root := VBoxContainer.new()
 	add_child(root)
 
@@ -27,7 +27,8 @@ func _ready() -> void:
 	root.add_child(tabs)
 	var group := ButtonGroup.new()
 	for i in TAB_NAMES.size():
-		var b := UIStyle.button(TAB_NAMES[i], 150)
+		var b := UIStyle.button(TAB_NAMES[i], 0)
+		b.add_theme_font_size_override("font_size", 14)
 		b.toggle_mode = true
 		b.button_group = group
 		b.focus_mode = Control.FOCUS_NONE      # espace / entrée ne doivent pas déclencher un onglet
@@ -44,7 +45,7 @@ func _ready() -> void:
 	tabs.add_child(close_btn)
 
 	_content = Control.new()
-	_content.custom_minimum_size = Vector2(612, 560)
+	_content.custom_minimum_size = Vector2(852, 560)
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(_content)
 	for p in _pages:

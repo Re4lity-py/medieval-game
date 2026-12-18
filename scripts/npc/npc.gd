@@ -742,7 +742,7 @@ func _on_died(source: Node) -> void:
 	if not remote_killer:
 		EventBus.npc_killed.emit(npc_id, faction)
 	if source != null and source == GameState.player and hostile:
-		var gold := randi_range(4, 14)
+		var gold := Rpg.loot_gold(randi_range(4, 14))
 		Inventory.add_gold(gold)
 		if randf() < 0.6 and faction == "bandit":
 			Inventory.add("bandit_insignia", 1)

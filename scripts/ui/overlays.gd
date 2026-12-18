@@ -36,6 +36,7 @@ func _ready() -> void:
 		"Clic droit : viser (arc)     F : potion / nourriture",
 		"Menu à onglets : I ou Tab inventaire  -  J quêtes  -  M ou Verr. Maj. carte     Echap : pause",
 		"F5 : sauvegarde rapide     F9 : charger     F3 : debug     F1 : cette aide",
+		"C : compétences (factions et journal : onglets du même menu)",
 		"PageUp / PageDown : accélérer / ralentir le temps     F7 : changer la météo",
 	]
 	for l in lines:

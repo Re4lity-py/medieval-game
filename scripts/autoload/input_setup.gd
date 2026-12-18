@@ -37,6 +37,7 @@ const DEFS := [
 	{"a": "inventory", "label": "Menu : inventaire", "rebind": true, "kb": [["key", KEY_I], ["key", KEY_TAB]], "pad": [["btn", JOY_BUTTON_BACK]]},
 	{"a": "quest_log", "label": "Menu : quêtes", "rebind": true, "kb": [["key", KEY_J]], "pad": [["btn", JOY_BUTTON_RIGHT_SHOULDER]]},
 	{"a": "map", "label": "Menu : carte", "rebind": true, "kb": [["key", KEY_M], ["key", KEY_CAPSLOCK]], "pad": [["btn", JOY_BUTTON_RIGHT_STICK]]},
+	{"a": "skills", "label": "Menu : compétences", "rebind": true, "kb": [["key", KEY_C]], "pad": []},
 	{"a": "chat", "label": "Chat (en ligne)", "rebind": true, "kb": [["key", KEY_T], ["key", KEY_ENTER], ["key", KEY_KP_ENTER]], "pad": []},
 	{"a": "quick_save", "label": "Sauvegarde rapide", "rebind": true, "kb": [["key", KEY_F5]], "pad": []},
 	{"a": "quick_load", "label": "Chargement rapide", "rebind": true, "kb": [["key", KEY_F9]], "pad": []},
